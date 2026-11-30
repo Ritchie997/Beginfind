@@ -213,7 +213,8 @@
         if (hasSession()) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        window.showModalLogin('login');
+        if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+        else window.location.assign('/?auth=login');
       };
       const onHeaderInput = () => {
         if (!localSearch || localSearch.value === headerSearch.value) return;
@@ -240,14 +241,16 @@
         )) {
           event.preventDefault();
           event.stopImmediatePropagation();
-          window.showModalLogin('login');
+          if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+          else window.location.assign('/?auth=login');
         }
       };
       const onProtectedSubmit = (event) => {
         if (hasSession() || !event.target.closest('.gv-comments form')) return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        window.showModalLogin('login');
+        if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+        else window.location.assign('/?auth=login');
       };
 
       uploadButton?.addEventListener('click', requireLogin, true);

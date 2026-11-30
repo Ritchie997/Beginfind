@@ -22,7 +22,11 @@
       const t = window.authManager.getToken();
       if (t) return t;
     }
-    return localStorage.getItem('alltell_auth_token') || localStorage.getItem('token') || localStorage.getItem('authToken') || null;
+    try {
+      return localStorage.getItem('alltell_auth_token') || localStorage.getItem('token') || localStorage.getItem('authToken') || null;
+    } catch (error) {
+      return null;
+    }
   }
 
   function isAuthenticated() {
@@ -1357,11 +1361,8 @@
             })
           : true;
         if (ok) {
-          if (typeof window.showModalLogin === 'function') {
-            window.showModalLogin('login');
-          } else {
-            window.location.href = '/admin-panel';
-          }
+          if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+          else window.location.assign('/?auth=login');
         }
         return;
       }

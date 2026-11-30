@@ -1,5 +1,66 @@
 // auth-system.js - Система аутентификации AllTell Admin Panel
 
+const authMemoryStorage = new Map();
+let authStorageUnavailable = false;
+let authStorageWarningLogged = false;
+let authStorageWarningShown = false;
+let authStorageFailure = null;
+
+function reportAuthStorageFailure(error) {
+  authStorageUnavailable = true;
+  if (!authStorageFailure) authStorageFailure = error;
+  if (!authStorageWarningLogged) {
+    console.warn('Браузерное хранилище авторизации недоступно; сессия будет временной.', authStorageFailure);
+    authStorageWarningLogged = true;
+  }
+  if (!authStorageWarningShown && typeof window.showMessageOnPage === 'function') {
+    window.showMessageOnPage('Браузер не позволяет сохранить вход. Вы останетесь авторизованы до закрытия страницы.', 'warning');
+    authStorageWarningShown = true;
+  }
+}
+
+function getAuthStorageValue(key) {
+  if (authStorageUnavailable) {
+    reportAuthStorageFailure(authStorageFailure);
+    return authMemoryStorage.get(key) || null;
+  }
+  try {
+    const value = window.localStorage.getItem(key);
+    if (value == null) authMemoryStorage.delete(key);
+    else authMemoryStorage.set(key, value);
+    return value;
+  } catch (error) {
+    reportAuthStorageFailure(error);
+    return authMemoryStorage.get(key) || null;
+  }
+}
+
+function setAuthStorageValue(key, value) {
+  authMemoryStorage.set(key, value);
+  if (authStorageUnavailable) {
+    reportAuthStorageFailure(authStorageFailure);
+    return;
+  }
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (error) {
+    reportAuthStorageFailure(error);
+  }
+}
+
+function removeAuthStorageValue(key) {
+  authMemoryStorage.delete(key);
+  if (authStorageUnavailable) {
+    reportAuthStorageFailure(authStorageFailure);
+    return;
+  }
+  try {
+    window.localStorage.removeItem(key);
+  } catch (error) {
+    reportAuthStorageFailure(error);
+  }
+}
+
 class AuthManager {
   constructor() {
     this.token = null;
@@ -63,7 +124,7 @@ class AuthManager {
         if (!data.token) return false;
         // Без setToken: это не смена пользователя, событие authChanged не нужно.
         this.token = data.token;
-        try { localStorage.setItem(this.tokenKey, data.token); } catch (e) { /* нет доступа — токен останется в памяти */ }
+        setAuthStorageValue(this.tokenKey, data.token);
         if (data.user) this.setUser(data.user);
         return true;
       } catch (e) {
@@ -95,36 +156,36 @@ class AuthManager {
   setToken(token) {
     this.token = token;
     if (token) {
-      localStorage.setItem(this.tokenKey, token);
+      setAuthStorageValue(this.tokenKey, token);
       this.setAuthHeader(token);
     } else {
-      localStorage.removeItem(this.tokenKey);
+      removeAuthStorageValue(this.tokenKey);
       this.removeAuthHeader();
     }
     this.dispatchAuthEvent('token_set');
   }
 
   getToken() {
-    return this.token || localStorage.getItem(this.tokenKey) || null;
+    return this.token || getAuthStorageValue(this.tokenKey);
   }
 
   loadToken() {
-    const token = localStorage.getItem(this.tokenKey);
+    const token = getAuthStorageValue(this.tokenKey);
     if (token) { this.token = token; this.setAuthHeader(token); }
   }
 
   setUser(user) {
     this.user = user;
     if (user) {
-      localStorage.setItem(this.userKey, JSON.stringify(user));
+      setAuthStorageValue(this.userKey, JSON.stringify(user));
     } else {
-      localStorage.removeItem(this.userKey);
+      removeAuthStorageValue(this.userKey);
     }
   }
 
   getUser() {
     if (this.user) return this.user;
-    const userStr = localStorage.getItem(this.userKey);
+    const userStr = getAuthStorageValue(this.userKey);
     if (userStr) {
       try { this.user = JSON.parse(userStr); return this.user; } catch (e) { return null; }
     }
@@ -132,7 +193,7 @@ class AuthManager {
   }
 
   loadUser() {
-    const userStr = localStorage.getItem(this.userKey);
+    const userStr = getAuthStorageValue(this.userKey);
     if (userStr) { try { this.user = JSON.parse(userStr); } catch (e) { this.user = null; } }
   }
 
@@ -798,6 +859,21 @@ window.SystemLimits = {
 // Экспорт
 window.authManager = authManager;
 window.showModalLogin = showModalLogin;
+window.openPublicLogin = function (initialTab = 'login') {
+  if (typeof window.showModalLogin === 'function') {
+    window.showModalLogin(initialTab);
+    return;
+  }
+  window.location.assign('/?auth=' + encodeURIComponent(initialTab));
+};
 window.showMessageOnPage = showMessageOnPage;
 window.checkAuthStatus = checkAuthStatus;
 window.showStatusBlocker = showStatusBlocker;
+
+const requestedAuth = new URLSearchParams(window.location.search).get('auth');
+if (window.location.pathname === '/' && (requestedAuth === 'login' || requestedAuth === 'register')) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete('auth');
+  window.history.replaceState(window.history.state, '', url.href);
+  window.openPublicLogin(requestedAuth);
+}

@@ -250,11 +250,8 @@
       if (this.guestActions) {
         this.guestActions.querySelectorAll('[data-auth-tab]').forEach(function (button) {
           button.addEventListener('click', function () {
-            if (typeof window.showModalLogin === 'function') {
-              window.showModalLogin(button.dataset.authTab);
-            } else {
-              window.location.href = '/admin-panel';
-            }
+            if (typeof window.openPublicLogin === 'function') window.openPublicLogin(button.dataset.authTab);
+            else window.location.assign('/?auth=' + encodeURIComponent(button.dataset.authTab || 'login'));
           });
         });
       }

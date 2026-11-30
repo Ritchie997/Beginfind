@@ -5109,8 +5109,8 @@
 
     async function openPostStickerPicker(button) {
       if (!token()) {
-        if (typeof window.showModalLogin === 'function') window.showModalLogin('login');
-        else window.location.href = '/admin-panel';
+        if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+        else window.location.assign('/?auth=login');
         return;
       }
       var postRoot = button.closest('[data-post-social]');
@@ -6506,8 +6506,8 @@
       var commentSticker = event.target.closest('.alltell-comment-sticker[data-pack-id]');
       if (commentSticker) {
         if (!token()) {
-          if (typeof window.showModalLogin === 'function') window.showModalLogin('login');
-          else window.location.href = '/admin-panel';
+          if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+          else window.location.assign('/?auth=login');
           return;
         }
         var socialPanel = commentSticker.closest('[data-post-social]');
@@ -6689,8 +6689,8 @@
         }
       } else if (action === 'toggle-post-like') {
         if (!token()) {
-          if (typeof window.showModalLogin === 'function') window.showModalLogin('login');
-          else window.location.href = '/admin-panel';
+          if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+          else window.location.assign('/?auth=login');
           return;
         }
         var likeRoot = button.closest('[data-post-social]');
@@ -6771,21 +6771,21 @@
           }).catch(function (error) { notifyError(error.message); });
       } else if (action === 'toggle-reaction') {
         if (!token()) {
-          if (typeof window.showModalLogin === 'function') window.showModalLogin('login');
-          else window.location.href = '/admin-panel';
+          if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+          else window.location.assign('/?auth=login');
           return;
         }
         togglePostReaction(button);
       } else if (action === 'open-sticker-picker') {
         if (!token()) {
-          if (typeof window.showModalLogin === 'function') window.showModalLogin('login');
-          else window.location.href = '/admin-panel';
+          if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+          else window.location.assign('/?auth=login');
           return;
         }
         openPostStickerPicker(button);
       } else if (action === 'login') {
-        if (typeof window.showModalLogin === 'function') window.showModalLogin('login');
-        else window.location.href = '/admin-panel';
+        if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+        else window.location.assign('/?auth=login');
       } else if (action === 'join') {
         button.disabled = true;
         joinFranchise().catch(function (error) {
@@ -6953,8 +6953,8 @@
           });
       } else if (action === 'open-create-franchise') {
         if (!token()) {
-          if (typeof window.showModalLogin === 'function') window.showModalLogin('login');
-          else window.location.href = '/admin-panel';
+          if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+          else window.location.assign('/?auth=login');
           return;
         }
         openCreateFranchiseModal();
@@ -7477,8 +7477,8 @@
       if (event.target.matches('[data-comment-form]')) {
         event.preventDefault();
         if (!token()) {
-          if (typeof window.showModalLogin === 'function') window.showModalLogin('login');
-          else window.location.href = '/admin-panel';
+          if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+          else window.location.assign('/?auth=login');
           return;
         }
         submitPostComment(event.target);
@@ -7559,8 +7559,8 @@
       if (createBtn) {
         if (root && root.contains(createBtn)) return;
         if (!token()) {
-          if (typeof window.showModalLogin === 'function') window.showModalLogin('login');
-          else window.location.href = '/admin-panel';
+          if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+          else window.location.assign('/?auth=login');
           return;
         }
         openCreateFranchiseModal();

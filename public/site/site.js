@@ -67,6 +67,19 @@
     }
   }
 
+  function getPublicAuthToken() {
+    var auth = window.authManager;
+    if (auth && typeof auth.getToken === 'function') {
+      var token = auth.getToken();
+      if (token) return token;
+    }
+    try {
+      return localStorage.getItem('alltell_auth_token') || localStorage.getItem('token') || localStorage.getItem('authToken') || '';
+    } catch (error) {
+      return '';
+    }
+  }
+
   window.avatarSrcSet = function (value) {
     var match = String(value || '').match(/^(\/uploads\/avatar\/[1-9][0-9]*\/)\d+\.webp(\?.*)?$/);
     if (!match) return '';
@@ -162,11 +175,8 @@
 
     guestActions.querySelectorAll('[data-auth-tab]').forEach(function (button) {
       button.addEventListener('click', function () {
-        if (typeof window.showModalLogin === 'function') {
-          window.showModalLogin(button.dataset.authTab);
-        } else {
-          window.location.href = '/admin-panel';
-        }
+        if (typeof window.openPublicLogin === 'function') window.openPublicLogin(button.dataset.authTab);
+        else window.location.assign('/?auth=' + encodeURIComponent(button.dataset.authTab || 'login'));
       });
     });
 
@@ -4984,7 +4994,6 @@
     // проверяется запросом /api/profile. Сами записи идут через авторизованные
     // /api/articles/:slug/comments — права, мут и доступ проверяет сервер.
 
-    var AUTH_TOKEN_KEY = 'alltell_auth_token';
     var COMMENT_MAX_LEN = 2000;
     var STICKER_RE = /:([a-zA-Z0-9-]{1,80}):([a-zA-Z0-9-]{1,80}):/g;
     var STICKER_SOLO_RE = /^:([a-zA-Z0-9-]{1,80}):([a-zA-Z0-9-]{1,80}):$/;
@@ -5035,7 +5044,7 @@
     }
 
     function getAuthToken() {
-      try { return localStorage.getItem(AUTH_TOKEN_KEY) || localStorage.getItem('token') || localStorage.getItem('authToken') || ''; } catch (error) { return ''; }
+      return getPublicAuthToken();
     }
 
     // Возвращает пользователя или null (нет токена / токен просрочен / не одобрен).
@@ -5053,8 +5062,8 @@
     }
 
     function openLogin() {
-      if (typeof window.showModalLogin === 'function') window.showModalLogin('login');
-      else window.location.href = '/admin-panel';
+      if (typeof window.openPublicLogin === 'function') window.openPublicLogin('login');
+      else window.location.assign('/?auth=login');
     }
 
     async function authenticatedRequest(path, method, body) {
@@ -6601,9 +6610,7 @@
         var files = Array.from(fileInput.files || []);
         fileInput.value = '';
         if (!files.length) return;
-        var authToken = (window.authManager && typeof window.authManager.getToken === 'function' ? window.authManager.getToken() : null) ||
-                        localStorage.getItem('alltell_auth_token') ||
-                        localStorage.getItem('token') || '';
+        var authToken = getPublicAuthToken();
         for (var i = 0; i < files.length; i++) {
           if (attachments.length >= 5) break;
           var file = files[i];
@@ -6644,9 +6651,7 @@
       submitBtn.textContent = 'Отправить';
     }
 
-    var token = (window.authManager && typeof window.authManager.getToken === 'function' ? window.authManager.getToken() : null) ||
-                localStorage.getItem('alltell_auth_token') ||
-                localStorage.getItem('token') || '';
+    var token = getPublicAuthToken();
     var currentUser = window.authManager && typeof window.authManager.getUser === 'function' ? window.authManager.getUser() : null;
     if (contactEl) {
       if (!contactEl.value || contactEl.value.trim() === '') {
@@ -6664,9 +6669,7 @@
       var category = categoryEl ? categoryEl.value : 'bug';
       var text = textEl ? textEl.value.trim() : '';
       var contact = contactEl ? contactEl.value.trim() : '';
-      var authToken = (window.authManager && typeof window.authManager.getToken === 'function' ? window.authManager.getToken() : null) ||
-                      localStorage.getItem('alltell_auth_token') ||
-                      localStorage.getItem('token') || '';
+      var authToken = getPublicAuthToken();
 
       if (!text) {
         if (statusEl) {
