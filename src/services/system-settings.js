@@ -40,8 +40,17 @@ const DEFAULT_SETTINGS = {
   maintenanceMessage: 'Сайт временно на техническом обслуживании. Загляните чуть позже.',
   // Смещение системного времени сервера/мини-ПК относительно реального (в минутах).
   // Используется для синхронизации расписания эфира и дикторов, если на мини-ПК сбиты часы.
-  serverTimeOffsetMinutes: 0
+  serverTimeOffsetMinutes: 0,
+  publicArticleLinks: { rules: '', help: '' }
 };
+
+function normalizePublicArticleLinks(value) {
+  const links = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  return {
+    rules: typeof links.rules === 'string' ? links.rules.trim() : '',
+    help: typeof links.help === 'string' ? links.help.trim() : ''
+  };
+}
 
 function getEffectiveServerTime() {
   const settings = readSettings();
@@ -78,6 +87,7 @@ function readSettings() {
     const settings = {
       ...DEFAULT_SETTINGS,
       ...stored,
+      publicArticleLinks: normalizePublicArticleLinks(stored.publicArticleLinks),
       maintenancePages: normalizeMaintenancePages(
         stored.maintenancePages,
         stored.maintenancePages === undefined && stored.maintenanceMode === true
@@ -92,6 +102,7 @@ function readSettings() {
 
 function writeSettings(settings) {
   const merged = { ...readSettings(), ...settings };
+  merged.publicArticleLinks = normalizePublicArticleLinks(merged.publicArticleLinks);
   merged.maintenancePages = normalizeMaintenancePages(merged.maintenancePages);
   delete merged.maintenanceMode;
   const tmpPath = `${SETTINGS_PATH}.${Date.now()}-${Math.random().toString(36).slice(2)}.tmp`;
@@ -113,6 +124,7 @@ module.exports = {
   SETTINGS_PATH,
   DEFAULT_SETTINGS,
   MAINTENANCE_PAGE_KEYS,
+  normalizePublicArticleLinks,
   normalizeMaintenancePages,
   readSettings,
   writeSettings,

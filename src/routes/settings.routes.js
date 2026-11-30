@@ -5,6 +5,8 @@
 
 const express = require('express');
 const auth = require('../middleware/auth');
+const articleStore = require('../services/articles-store');
+const publicArticles = require('../services/public-articles');
 const {
   readSettings,
   writeSettings,
@@ -24,6 +26,27 @@ function clampInt(value, fallback, min, max) {
   const n = parseInt(value, 10);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(max, Math.max(min, n));
+}
+
+function normalizePublicArticleLinks(value, current) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Ссылки на статьи должны быть объектом');
+  }
+
+  const labels = { rules: 'Правила', help: 'Помощь' };
+  const links = {};
+  for (const key of ['rules', 'help']) {
+    const candidate = value[key] === undefined ? current[key] : value[key];
+    if (candidate === null || candidate === '') {
+      links[key] = '';
+    } else if (typeof candidate === 'string') {
+      links[key] = candidate.trim();
+    } else {
+      throw new Error(`Некорректная ссылка для раздела «${labels[key]}»`);
+    }
+  }
+
+  return links;
 }
 
 // GET /api/system-settings — текущие настройки (только владелец)
@@ -49,7 +72,24 @@ router.get('/system-settings', auth.authenticateToken, auth.checkApproved, auth.
 router.put('/system-settings', auth.authenticateToken, auth.checkApproved, auth.checkRoot, (req, res) => {
   try {
     const current = readSettings();
-    const { maxFileSize, allowRegistration, autoApproveRegistration, sessionDurationHours, maintenancePages, maintenanceMessage, serverTimeOffsetMinutes } = req.body;
+    const { maxFileSize, allowRegistration, autoApproveRegistration, sessionDurationHours, maintenancePages, maintenanceMessage, serverTimeOffsetMinutes, publicArticleLinks: requestedPublicArticleLinks } = req.body;
+    let publicArticleLinks = current.publicArticleLinks;
+    if (requestedPublicArticleLinks !== undefined) {
+      try {
+        publicArticleLinks = normalizePublicArticleLinks(requestedPublicArticleLinks, current.publicArticleLinks);
+      } catch (error) {
+        return res.status(400).json({ error: error.message });
+      }
+      if (Object.values(publicArticleLinks).some(Boolean)) {
+        const publicSlugs = new Set(publicArticles.listPublicIndex(articleStore.listArticles()).map((article) => article.slug));
+        const labels = { rules: 'Правила', help: 'Помощь' };
+        for (const [key, slug] of Object.entries(publicArticleLinks)) {
+          if (slug && !publicSlugs.has(slug)) {
+            return res.status(400).json({ error: `Выбранная статья для раздела «${labels[key]}» недоступна на публичной странице` });
+          }
+        }
+      }
+    }
 
     const settings = writeSettings({
       maxFileSize: maxFileSize !== undefined ? clampInt(maxFileSize, current.maxFileSize, 1, 20) : current.maxFileSize,
@@ -69,7 +109,8 @@ router.put('/system-settings', auth.authenticateToken, auth.checkApproved, auth.
         : current.maintenanceMessage,
       serverTimeOffsetMinutes: serverTimeOffsetMinutes !== undefined
         ? clampInt(serverTimeOffsetMinutes, current.serverTimeOffsetMinutes || 0, -24 * 60, 24 * 60)
-        : (current.serverTimeOffsetMinutes || 0)
+        : (current.serverTimeOffsetMinutes || 0),
+      publicArticleLinks
     });
     res.json({ message: 'Настройки сохранены', settings, effectiveServerTime: getEffectiveServerTime().toISOString() });
   } catch (error) {
@@ -91,11 +132,17 @@ router.get('/maintenance-status', (req, res) => {
 router.get('/system-settings/public', (req, res) => {
   try {
     const settings = readSettings();
+    const publicSlugs = new Set(publicArticles.listPublicIndex(articleStore.listArticles()).map((article) => article.slug));
+    const configuredLinks = settings.publicArticleLinks || {};
     res.json({
       maxFileSize: settings.maxFileSize,
       maxFileSizeBytes: settings.maxFileSize * 1024 * 1024,
       allowRegistration: settings.allowRegistration,
       autoApproveRegistration: !!settings.autoApproveRegistration,
+      publicArticleLinks: {
+        rules: publicSlugs.has(configuredLinks.rules) ? configuredLinks.rules : '',
+        help: publicSlugs.has(configuredLinks.help) ? configuredLinks.help : ''
+      },
       serverTimeOffsetMinutes: settings.serverTimeOffsetMinutes || 0,
       serverTime: getEffectiveServerTime().toISOString()
     });

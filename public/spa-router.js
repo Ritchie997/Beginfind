@@ -6220,6 +6220,7 @@ class SPARouter {
           autoApproveRegistration: false,
           sessionDurationHours: 8,
           maintenancePages: { home: false, alltell: false, antropedia: false, gallery: false, radio: false },
+          publicArticleLinks: { rules: '', help: '' },
           maintenanceMessage: 'Сайт временно на техническом обслуживании. Загляните чуть позже.'
         })
       });
@@ -6259,9 +6260,67 @@ class SPARouter {
       if (maintenancePages.radio !== undefined) document.getElementById('maintenancePageRadio').checked = maintenancePages.radio;
       if (settings.maintenanceMessage != null) document.getElementById('maintenanceMessage').value = settings.maintenanceMessage;
 
+      await this.initPublicArticleLinksForm(settings.publicArticleLinks || {});
       await this.loadJoinLog();
     } catch (error) {
       showMessage(`Ошибка загрузки настроек: ${error.message}`, 'error');
+    }
+  }
+
+  async initPublicArticleLinksForm(links) {
+    const response = await fetch('/api/public/articles-index');
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Не удалось загрузить список открытых статей');
+    if (!Array.isArray(data.data)) throw new Error('Сервер вернул некорректный список статей');
+
+    const articles = data.data.filter((article) => article && typeof article.slug === 'string');
+    [
+      { key: 'rules', id: 'publicRulesArticle' },
+      { key: 'help', id: 'publicHelpArticle' }
+    ].forEach(({ key, id }) => {
+      const select = document.getElementById(id);
+      if (!select) return;
+      select.replaceChildren();
+
+      const emptyOption = document.createElement('option');
+      emptyOption.value = '';
+      emptyOption.textContent = 'Не выбрана';
+      select.appendChild(emptyOption);
+
+      articles.forEach((article) => {
+        const option = document.createElement('option');
+        option.value = article.slug;
+        option.textContent = `${article.title || article.slug} (${article.slug})`;
+        select.appendChild(option);
+      });
+
+      const selectedSlug = typeof links[key] === 'string' ? links[key] : '';
+      if (selectedSlug && !articles.some((article) => article.slug === selectedSlug)) {
+        const missingOption = document.createElement('option');
+        missingOption.value = selectedSlug;
+        missingOption.textContent = `Текущая статья «${selectedSlug}» недоступна`;
+        select.appendChild(missingOption);
+      }
+      select.value = selectedSlug;
+    });
+  }
+
+  async savePublicArticleLinks() {
+    const publicArticleLinks = {
+      rules: document.getElementById('publicRulesArticle')?.value || '',
+      help: document.getElementById('publicHelpArticle')?.value || ''
+    };
+    try {
+      const response = await fetch('/api/system-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ publicArticleLinks })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Не удалось сохранить ссылки');
+      showMessage('Ссылки на «Правила» и «Помощь» сохранены', 'success');
+    } catch (error) {
+      showMessage(`Ошибка сохранения ссылок: ${error.message}`, 'error');
     }
   }
 
@@ -6348,6 +6407,7 @@ class SPARouter {
     document.getElementById('save-settings-btn')?.addEventListener('click', () => this.saveSettings());
     document.getElementById('reset-settings-btn')?.addEventListener('click', () => this.resetSettings());
     document.getElementById('save-maintenance-settings-btn')?.addEventListener('click', () => this.saveMaintenanceSettings());
+    document.getElementById('save-public-article-links-btn')?.addEventListener('click', () => this.savePublicArticleLinks());
     document.getElementById('refresh-join-log-btn')?.addEventListener('click', () => this.loadJoinLog());
   }
 

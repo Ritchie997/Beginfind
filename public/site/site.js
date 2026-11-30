@@ -6758,6 +6758,29 @@
     });
   }
 
+  async function applyPublicArticleLinks() {
+    var links = document.querySelectorAll('[data-public-article-link]');
+    if (!links.length) return;
+
+    try {
+      var response = await fetch('/api/system-settings/public', { cache: 'no-store' });
+      var data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Ошибка запроса: ' + response.status);
+
+      links.forEach(function (link) {
+        var slug = data.publicArticleLinks && data.publicArticleLinks[link.dataset.publicArticleLink];
+        if (typeof slug === 'string' && slug.trim()) {
+          link.href = '/antropedia/' + encodeURIComponent(slug);
+          link.hidden = false;
+        } else {
+          link.hidden = true;
+        }
+      });
+    } catch (error) {
+      console.error('Не удалось загрузить ссылки на статьи «Правила» и «Помощь»:', error);
+    }
+  }
+
   function cleanupPublicPage() {
     if (typeof currentRouteCleanup === 'function') {
       try {
@@ -6798,6 +6821,7 @@
 
   ready(function () {
     initFooterFeedback();
+    applyPublicArticleLinks();
 
     if (window.SiteHeader) {
       window.SiteHeader.init();

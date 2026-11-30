@@ -266,6 +266,10 @@
     display: inline;
 }
 
+.site-footer-links a[hidden] {
+    display: none;
+}
+
 .site-user {
     position: relative;
     flex-shrink: 0;
