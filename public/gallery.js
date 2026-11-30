@@ -546,8 +546,8 @@
         });
       }
 
-      // Адрес работы — /gallery/:id (его можно скопировать из строки браузера).
-      const workPath = window.PublicSite ? null : `/gallery/${work.id}`;
+      // Адрес работы можно скопировать из строки браузера.
+      const workPath = window.PublicSite ? null : `/admin-panel/gallery/${work.id}`;
       if (this.el.hidden) {
         this.el.hidden = false;
         document.body.classList.add('gallery-viewer-open');

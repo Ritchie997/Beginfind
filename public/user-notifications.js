@@ -107,7 +107,7 @@
       if (window.spaRouter && typeof window.spaRouter.navigateTo === 'function') {
         window.spaRouter.navigateTo('/pending-users');
       } else {
-        window.location.href = '/pending-users';
+        window.location.href = '/admin-panel/pending-users';
       }
       return;
     }
@@ -115,7 +115,7 @@
       if (window.spaRouter && typeof window.spaRouter.navigateTo === 'function') {
         window.spaRouter.navigateTo('/feedback');
       } else {
-        window.location.href = '/feedback';
+        window.location.href = '/admin-panel/feedback';
       }
       return;
     }
@@ -123,7 +123,7 @@
       if (window.spaRouter && typeof window.spaRouter.navigateTo === 'function') {
         window.spaRouter.navigateTo('/users');
       } else {
-        window.location.href = '/users';
+        window.location.href = '/admin-panel/users';
       }
       return;
     }

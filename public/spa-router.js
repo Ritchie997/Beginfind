@@ -64,8 +64,6 @@ class SPARouter {
     this.routes = {
       '/': this.loadDashboard,
       '/dashboard': this.loadDashboard,
-      '/admin-panel': this.loadDashboard,
-      '/admin-panel/antropedia': this.loadAntropedia,
       '/antropedia': this.loadAntropedia,
       // /gallery/:id — та же страница + сразу открытый просмотр работы
       // (см. resolveRouteKey, id кладётся в this.galleryWorkId).
@@ -258,18 +256,19 @@ class SPARouter {
         return;
       }
 
-      // Normalize path for routing
-      const normalizedPath = this.normalizePathForRouting(path);
+      // Resolve an admin route first, then keep every internal URL under
+      // /admin-panel so it cannot be confused with the public site.
+      const requestedPath = this.normalizePathForRouting(path);
+      const routeKey = this.resolveRouteKey(requestedPath);
+      const normalizedPath = this.toAdminPath(requestedPath);
 
       // Remove articles page class if we're navigating away from articles
-      if (normalizedPath !== '/articles' && document.body.classList.contains('articles-page')) {
+      if (routeKey !== '/articles' && document.body.classList.contains('articles-page')) {
         document.body.classList.remove('articles-page');
       }
 
       // Find corresponding route handler (resolveRouteKey сводит "/profile/123"
-      // к ключу '/profile' и запоминает id в this.profileUserId — сам
-      // normalizedPath с id остаётся нетронутым для URL/истории)
-      const routeKey = this.resolveRouteKey(normalizedPath);
+      // к ключу '/profile' и запоминает id в this.profileUserId).
       const routeHandler = this.routes[routeKey];
 
       // Уходим со страницы карты — гасим Leaflet/редактор (черновик
@@ -309,6 +308,8 @@ class SPARouter {
             const prevDepth = (history.state && Number(history.state.mapDepth)) || 0;
             history.pushState(isMapRoute ? { mapDepth: prevDepth + 1 } : {}, '', normalizedPath);
           }
+        } else if (window.location.pathname !== normalizedPath) {
+          history.replaceState(history.state || {}, '', normalizedPath);
         }
 
         this.shownPath = normalizedPath;
@@ -376,14 +377,27 @@ class SPARouter {
     return path;
   }
 
+  toAdminPath(path) {
+    const separatorIndex = path.search(/[?#]/);
+    const pathname = separatorIndex === -1 ? path : path.slice(0, separatorIndex);
+    const suffix = separatorIndex === -1 ? '' : path.slice(separatorIndex);
+
+    if (pathname === '/admin-panel' || pathname.startsWith('/admin-panel/')) return path;
+    if (pathname === '/' || pathname === '/dashboard') return `/admin-panel${suffix}`;
+    return `/admin-panel${path}`;
+  }
+
   // "/profile/123" -> ключ маршрута '/profile' (this.routes хранит только
   // статические ключи), id сохраняется в this.profileUserId — loadProfile()
   // его читает. Без id (просто "/profile") — открываем свой профиль.
-  // Возвращает нормализованный путь как есть, если это не /profile/:id —
-  // сам URL (для history.pushState) в navigateTo не трогаем, меняем только
-  // ключ поиска обработчика.
+  // Маршруты с префиксом /admin-panel сводятся к тем же ключам обработчиков,
+  // а id сохраняются для конкретного экрана.
   resolveRouteKey(normalizedPath) {
-    const cleanPath = (normalizedPath || '').split('?')[0];
+    const path = (normalizedPath || '').split(/[?#]/)[0];
+    const isAdminPath = path === '/admin-panel' || path.startsWith('/admin-panel/');
+    const cleanPath = path === '/admin-panel'
+      ? '/'
+      : (isAdminPath ? path.slice('/admin-panel'.length) : path);
     const mapMatch = cleanPath.match(/^\/map\/([a-z0-9_-]{1,40})(\/edit)?$/i);
     if (mapMatch) {
       this.mapRouteId = mapMatch[1];
@@ -391,11 +405,11 @@ class SPARouter {
     }
     // /antropedia/:slug — та же страница Antropedia + сразу открытая статья
     // (ссылку на статью можно скопировать кнопкой «Поделиться»).
-    const articleMatch = cleanPath.match(/^\/(?:admin-panel\/)?antropedia\/([^/]+)$/);
+    const articleMatch = cleanPath.match(/^\/antropedia\/([^/]+)$/);
     if (articleMatch) {
       try { this.articleRouteSlug = decodeURIComponent(articleMatch[1]); }
       catch (e) { this.articleRouteSlug = articleMatch[1]; }
-      return cleanPath.startsWith('/admin-panel/') ? '/admin-panel/antropedia' : '/antropedia';
+      return '/antropedia';
     }
     const galleryMatch = cleanPath.match(/^\/gallery(?:\/(\d+))?$/);
     if (galleryMatch) {
@@ -481,8 +495,6 @@ class SPARouter {
     const titles = {
       '/': 'Аналитика - Админ-панель AllTell',
       '/dashboard': 'Аналитика - Админ-панель AllTell',
-      '/admin-panel': 'Аналитика - Админ-панель AllTell',
-      '/admin-panel/antropedia': 'Antropedia - Админ-панель AllTell',
       '/antropedia': 'Antropedia - Админ-панель AllTell',
       '/gallery': 'Галерея - Админ-панель AllTell',
       '/articles': 'Редактор - Админ-панель AllTell',
@@ -568,8 +580,8 @@ class SPARouter {
         this.afterNavigate(async () => {
           const opened = await window.antropediaManager?.openArticleView(articleSlug, { updateUrl: false });
           if (!opened) {
-            history.replaceState(history.state || {}, '', '/antropedia');
-            this.shownPath = '/antropedia';
+            history.replaceState(history.state || {}, '', '/admin-panel/antropedia');
+            this.shownPath = '/admin-panel/antropedia';
           }
         });
       }
@@ -604,8 +616,8 @@ class SPARouter {
           const opened = await window.galleryViewer?.openWork(workId);
           // Работы нет или нет доступа — возвращаем адрес списка.
           if (!opened) {
-            history.replaceState(history.state || {}, '', '/gallery');
-            this.shownPath = '/gallery';
+            history.replaceState(history.state || {}, '', '/admin-panel/gallery');
+            this.shownPath = '/admin-panel/gallery';
           }
         });
       }
@@ -6753,17 +6765,89 @@ class SPARouter {
 
 // Global router instance
 let spaRouter = null;
+let adminPanelInitializing = false;
+
+function showAdminPanelMessage(title, message) {
+  document.title = `${title} — AllTell`;
+
+  const main = document.createElement('main');
+  main.setAttribute('role', 'alert');
+  main.style.cssText = 'min-height:100vh; display:grid; place-items:center; padding:24px; box-sizing:border-box; background:var(--background-primary, #202225); color:var(--text-normal, #fff);';
+
+  const section = document.createElement('section');
+  section.style.cssText = 'max-width:560px; padding:32px; border:1px solid var(--background-modifier-accent, #444); border-radius:12px; background:var(--background-secondary, #2f3136); text-align:center;';
+
+  const heading = document.createElement('h1');
+  heading.textContent = title;
+  const description = document.createElement('p');
+  description.textContent = message;
+  const link = document.createElement('a');
+  link.href = '/';
+  link.className = 'btn btn-primary';
+  link.textContent = 'Перейти на основную страницу';
+
+  section.append(heading, description, link);
+  main.appendChild(section);
+  document.body.replaceChildren(main);
+}
+
+async function initializeAdminPanel() {
+  if (spaRouter || adminPanelInitializing) return;
+  if (!authManager || !authManager.isAuthenticated()) {
+    showModalLogin();
+    return;
+  }
+
+  adminPanelInitializing = true;
+  try {
+    const token = authManager.getToken();
+    const response = await fetch('/api/profile', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (response.status === 401) {
+      authManager.logout();
+      showModalLogin();
+      return;
+    }
+
+    if (response.status === 403) {
+      authManager.logout();
+      if (data.status && data.status !== 'approved' && typeof window.showStatusBlocker === 'function') {
+        window.showStatusBlocker(data.status, data.error);
+      } else {
+        showAdminPanelMessage('Доступ закрыт', 'Путь сюда закрыт. Админ-панель доступна только пользователям с правами администратора.');
+      }
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(data.error || `HTTP ${response.status}`);
+    }
+
+    const user = data.user;
+    if (!user || typeof user !== 'object') {
+      throw new Error('Профиль пользователя не получен');
+    }
+    authManager.setUser(user);
+
+    if (!(user.is_root || user.admin_role_id || Number(user.admin_level) > 0)) {
+      showAdminPanelMessage('Путь закрыт', 'Админ-панель доступна только пользователям с правами администратора.');
+      return;
+    }
+
+    spaRouter = new SPARouter();
+  } catch (error) {
+    console.error('Не удалось проверить доступ к админ-панели:', error);
+    showAdminPanelMessage('Не удалось проверить доступ', 'Проверьте подключение и обновите страницу.');
+  } finally {
+    adminPanelInitializing = false;
+  }
+}
 
 // Initialize router after DOM is fully loaded
-document.addEventListener('DOMContentLoaded', () => {
-  if (authManager && authManager.isAuthenticated()) {
-    // Create router instance only if authenticated
-    spaRouter = new SPARouter();
-  } else {
-    // If not authenticated, show login form
-    showModalLogin();
-  }
-});
+document.addEventListener('DOMContentLoaded', initializeAdminPanel);
 
 // Check on auth status change
 let authChangeInProgress = false;
@@ -6777,8 +6861,7 @@ window.addEventListener('authChanged', async () => {
     await new Promise(resolve => setTimeout(resolve, 100));
 
     if (authManager && authManager.isAuthenticated() && !spaRouter) {
-      // If user logged in and router not created yet
-      spaRouter = new SPARouter();
+      await initializeAdminPanel();
     } else if (authManager && !authManager.isAuthenticated() && spaRouter) {
       // If user logged out, remove router
       spaRouter = null;
