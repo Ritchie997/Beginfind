@@ -1,9 +1,12 @@
 require('../config/env');
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const http = require('node:http');
+const path = require('node:path');
 const { Socket } = require('node:net');
 const express = require('express');
+const vm = require('node:vm');
 const { stickersDb } = require('../db/connections');
 const stickersRoutes = require('./stickers.routes');
 const { createPagesRouter } = require('./pages.routes');
@@ -63,6 +66,67 @@ test('GET /stickers serves public stickers.html page', async () => {
   assert.match(res.rawBody, /data-page="stickers"/);
   assert.match(res.rawBody, /sticker-pack-view\.js/);
   assert.match(res.rawBody, /sticker-store\.js/);
+  assert.match(res.rawBody, /id="stickersCreateModal"/);
+  assert.match(res.rawBody, /id="stickersCreateForm"/);
+  assert.match(res.rawBody, /site\/stickers-client\.js/);
+});
+
+test('public stickers create button opens a modal and submits without admin navigation', async () => {
+  const listeners = {};
+  const modal = {
+    hidden: true,
+    setAttribute(name, value) { this[name] = value; }
+  };
+  const elements = {
+    stickersHeroCreateBtn: { focus() {} },
+    stickersCreateModal: modal,
+    stickersCreateForm: { id: 'stickersCreateForm', reset() {} },
+    stickersCreateError: { hidden: true, textContent: '' },
+    stickersCreateTitle: { value: 'Мой набор', focus() {} },
+    stickersCreateDescription: { value: 'Описание' },
+    stickersCreateSubmitBtn: { disabled: false, textContent: 'Создать' }
+  };
+  const document = {
+    readyState: 'loading',
+    body: { dataset: { page: 'stickers' }, appendChild() {} },
+    addEventListener(type, callback) { listeners[type] = callback; },
+    getElementById(id) { return elements[id] || null; }
+  };
+  let request;
+  let successMessage;
+  const window = {
+    authManager: { getToken: () => 'user-token' },
+    addEventListener() {},
+    showMessageOnPage(message, type) { successMessage = { message, type }; },
+    location: { assign(url) { this.href = url; } }
+  };
+  const context = vm.createContext({
+    document,
+    window,
+    fetch: async (url, options) => {
+      request = { url, options };
+      return { status: 201, ok: true, json: async () => ({ id: 1 }) };
+    }
+  });
+  const clientPath = path.resolve(__dirname, '../../public/site/stickers-client.js');
+  vm.runInContext(fs.readFileSync(clientPath, 'utf8'), context);
+
+  listeners.click({
+    target: { id: '', closest: (selector) => selector === '#stickersHeroCreateBtn' ? elements.stickersHeroCreateBtn : null },
+    preventDefault() {}
+  });
+  assert.equal(modal.hidden, false);
+
+  await listeners.submit({
+    target: elements.stickersCreateForm,
+    preventDefault() {}
+  });
+  assert.equal(request.url, '/api/stickers/packs');
+  assert.equal(request.options.headers.Authorization, 'Bearer user-token');
+  assert.deepEqual(JSON.parse(request.options.body), { title: 'Мой набор', description: 'Описание' });
+  assert.equal(modal.hidden, true);
+  assert.equal(successMessage.type, 'success');
+  assert.equal(window.location.href, undefined);
 });
 
 test('GET /api/stickers/packs/:id allows guest viewing of approved pack and denies draft', async () => {

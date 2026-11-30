@@ -34,7 +34,7 @@ CodeMirror, D3 и геометрические библиотеки. Ищите 
 | `public/graph-view.js` | Граф статей |
 | `public/maps/*.js`, `maps.css` | Ядро карт, календарь, редактор, UI; см. `map-core.js` |
 | `public/gallery.js`, `gallery.css`, `public/site/gallery-client.js`, `public/site/gallery.css` | Галерея в админке и публичной витрине; публичный клиент подключает существующий просмотрщик/редактор и управляет его lifecycle |
-| `public/stickers-manager.js`, `sticker-store.js`, `sticker-pack-view.js` | Каталог и просмотр стикеров |
+| `public/site/stickers-client.js`, `public/site/stickers.html`, `public/stickers-manager.js`, `sticker-store.js`, `sticker-pack-view.js` | Публичное создание наборов; административное управление; общий каталог и просмотр стикеров |
 | `public/feedback-manager.js` | Обращения и связанные UI-действия |
 | `public/user-notifications.js`, `.css` | Панель уведомлений |
 | `public/backup-ui.js`, `cleanup-ui.js`, `article-migration-ui.js` | Административные операции |

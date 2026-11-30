@@ -118,6 +118,33 @@
         <p>Попробуйте изменить поисковый запрос или сбросить фильтры.</p>
       </div>
     </div>
+
+    <div class="modal-overlay" id="stickersCreateModal" hidden aria-hidden="true">
+      <section class="modal-box stickers-create-modal" role="dialog" aria-modal="true" aria-labelledby="stickersCreateHeading">
+        <div class="modal-header">
+          <h3 id="stickersCreateHeading">Новый набор стикеров</h3>
+          <button type="button" class="modal-close" data-stickers-create-close aria-label="Закрыть">&times;</button>
+        </div>
+        <form id="stickersCreateForm">
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label" for="stickersCreateTitle">Название набора</label>
+              <input type="text" id="stickersCreateTitle" class="form-input" maxlength="100" placeholder="Например: Котики" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stickersCreateDescription">Описание (необязательно)</label>
+              <textarea id="stickersCreateDescription" class="form-textarea" maxlength="200" placeholder="Коротко расскажите о наборе"></textarea>
+            </div>
+            <p class="stickers-create-error" id="stickersCreateError" role="alert" hidden></p>
+            <p class="modal-hint"><i class="fas fa-circle-info" aria-hidden="true"></i> Новый набор будет создан как черновик.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-stickers-create-close>Отмена</button>
+            <button type="submit" class="btn btn-primary" id="stickersCreateSubmitBtn">Создать</button>
+          </div>
+        </form>
+      </section>
+    </div>
   </section>
 </main>
 
