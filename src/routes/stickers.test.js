@@ -68,6 +68,9 @@ test('GET /stickers serves public stickers.html page', async () => {
   assert.match(res.rawBody, /sticker-store\.js/);
   assert.match(res.rawBody, /id="stickersCreateModal"/);
   assert.match(res.rawBody, /id="stickersCreateForm"/);
+  assert.match(res.rawBody, /id="stickersMineGrid"/);
+  assert.match(res.rawBody, /id="stickersManageModal"/);
+  assert.match(res.rawBody, /id="stickersManageUploadBtn"/);
   assert.match(res.rawBody, /site\/stickers-client\.js/);
 });
 
@@ -94,8 +97,10 @@ test('public stickers create button opens a modal and submits without admin navi
   };
   let request;
   let successMessage;
+  let openedPackId;
   const window = {
     authManager: { getToken: () => 'user-token' },
+    SiteStickers: { async showMineAndOpen(packId) { openedPackId = packId; } },
     addEventListener() {},
     showMessageOnPage(message, type) { successMessage = { message, type }; },
     location: { assign(url) { this.href = url; } }
@@ -105,11 +110,12 @@ test('public stickers create button opens a modal and submits without admin navi
     window,
     fetch: async (url, options) => {
       request = { url, options };
-      return { status: 201, ok: true, json: async () => ({ id: 1 }) };
+      return { status: 201, ok: true, json: async () => ({ id: 42 }) };
     }
   });
   const clientPath = path.resolve(__dirname, '../../public/site/stickers-client.js');
   vm.runInContext(fs.readFileSync(clientPath, 'utf8'), context);
+  window.SiteStickers.showMineAndOpen = async (packId) => { openedPackId = packId; };
 
   listeners.click({
     target: { id: '', closest: (selector) => selector === '#stickersHeroCreateBtn' ? elements.stickersHeroCreateBtn : null },
@@ -126,7 +132,98 @@ test('public stickers create button opens a modal and submits without admin navi
   assert.deepEqual(JSON.parse(request.options.body), { title: 'Мой набор', description: 'Описание' });
   assert.equal(modal.hidden, true);
   assert.equal(successMessage.type, 'success');
+  assert.equal(openedPackId, 42);
   assert.equal(window.location.href, undefined);
+});
+
+test('public stickers page opens the new draft in its own management modal', async () => {
+  const elements = {};
+  const makeElement = (id) => {
+    if (!elements[id]) {
+      elements[id] = {
+        id,
+        hidden: ['stickersMineGrid', 'stickersMineCountBadge', 'stickersManageModal'].includes(id),
+        value: '',
+        textContent: '',
+        innerHTML: '',
+        dataset: {},
+        handlers: {},
+        classList: { toggle() {} },
+        addEventListener(type, callback) { this.handlers[type] = callback; },
+        removeEventListener() {},
+        setAttribute(name, value) { this[name] = value; },
+        querySelectorAll() { return []; },
+        focus() {}
+      };
+    }
+    return elements[id];
+  };
+  const allChip = makeElement('allChip');
+  allChip.dataset.filter = 'all';
+  const ownChip = makeElement('ownChip');
+  ownChip.dataset.filter = 'own';
+  const document = {
+    readyState: 'complete',
+    body: { dataset: { page: 'stickers' } },
+    addEventListener() {},
+    getElementById: makeElement,
+    querySelector(selector) {
+      return selector === '.stickers-status-line' ? makeElement('statusLine') : ownChip;
+    },
+    querySelectorAll() { return [allChip, ownChip]; }
+  };
+  const requests = [];
+  const uploadedFields = [];
+  class TestFormData {
+    append(name, value) { uploadedFields.push([name, value]); }
+  }
+  const window = {
+    authManager: { getToken: () => 'user-token' },
+    stickerStore: { mountPage() {}, setFilter() {}, refresh() {} },
+    addEventListener() {},
+    removeEventListener() {},
+    showMessageOnPage() {},
+    setTimeout,
+    clearTimeout,
+    location: { assign() {} }
+  };
+  const context = vm.createContext({
+    document,
+    window,
+    FormData: TestFormData,
+    fetch: async (url, options) => {
+      requests.push(url);
+      if (url.endsWith('/stickers') && options.method === 'POST') {
+        return { ok: true, status: 201, json: async () => ({ id: 21, alias: 'wave' }) };
+      }
+      const body = url.endsWith('/mine')
+        ? [{ id: 7, title: 'Мой черновик', description: '', status: 'draft', stickersCount: 0, stickers: [] }]
+        : { id: 7, title: 'Мой черновик', description: '', slug: 'my-draft', status: 'draft', isOwn: true, stickers: [] };
+      return { ok: true, status: 200, json: async () => body };
+    }
+  });
+  const clientPath = path.resolve(__dirname, '../../public/site/stickers-client.js');
+  vm.runInContext(fs.readFileSync(clientPath, 'utf8'), context);
+
+  await window.SiteStickers.showMineAndOpen(7);
+
+  assert.deepEqual(requests, ['/api/stickers/mine', '/api/stickers/packs/7']);
+  assert.equal(makeElement('stickersMineGrid').hidden, false);
+  assert.equal(makeElement('stickersManageModal').hidden, false);
+  assert.equal(makeElement('stickersManageTitle').textContent, 'Мой черновик');
+  assert.match(makeElement('stickersManageFooter').innerHTML, /data-manage-action="publish"/);
+  assert.equal(makeElement('stickersManageUpload').hidden, false);
+
+  const file = { name: 'wave.png', size: 1024 };
+  makeElement('stickersManageFile').files = [file];
+  makeElement('stickersManageModal').handlers.change({ target: makeElement('stickersManageFile') });
+  makeElement('stickersManageAlias').value = 'wave';
+  await makeElement('stickersManageUploadBtn').handlers.click();
+
+  assert.equal(requests[2], '/api/stickers/packs/7/stickers');
+  assert.deepEqual(uploadedFields, [['sticker', file], ['alias', 'wave']]);
+  assert.equal(requests[3], '/api/stickers/packs/7');
+  assert.equal(requests[4], '/api/stickers/mine');
 });
 
 test('GET /api/stickers/packs/:id allows guest viewing of approved pack and denies draft', async () => {

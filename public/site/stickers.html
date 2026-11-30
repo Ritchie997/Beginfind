@@ -117,6 +117,9 @@
         <h3>Наборы не найдены</h3>
         <p>Попробуйте изменить поисковый запрос или сбросить фильтры.</p>
       </div>
+
+      <div class="stickers-mine-count" id="stickersMineCountBadge" hidden></div>
+      <div class="sst-grid stickers-page-grid stickers-mine-grid" id="stickersMineGrid" hidden></div>
     </div>
 
     <div class="modal-overlay" id="stickersCreateModal" hidden aria-hidden="true">
@@ -143,6 +146,34 @@
             <button type="submit" class="btn btn-primary" id="stickersCreateSubmitBtn">Создать</button>
           </div>
         </form>
+      </section>
+    </div>
+
+    <div class="modal-overlay" id="stickersManageModal" hidden aria-hidden="true">
+      <section class="modal-box stickers-manage-modal" role="dialog" aria-modal="true" aria-labelledby="stickersManageTitle">
+        <div class="modal-header">
+          <h3 id="stickersManageTitle">Управление набором</h3>
+          <button type="button" class="modal-close" data-stickers-manage-close aria-label="Закрыть">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="stickers-manage-meta" id="stickersManageMeta"></div>
+          <p class="stickers-manage-hint" id="stickersManageHint" hidden></p>
+          <p class="stickers-manage-rejection" id="stickersManageRejection" hidden></p>
+          <div class="stickers-manage-grid" id="stickersManageGrid"></div>
+          <div class="stickers-manage-upload" id="stickersManageUpload">
+            <input type="file" id="stickersManageFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <button type="button" class="btn btn-secondary" data-stickers-upload-pick>
+              <i class="fas fa-image" aria-hidden="true"></i>
+              <span id="stickersManageFileName">Выбрать файл</span>
+            </button>
+            <input type="text" class="form-input" id="stickersManageAlias" maxlength="60" placeholder="Имя стикера латиницей, например wave" aria-label="Имя стикера">
+            <button type="button" class="btn btn-primary" id="stickersManageUploadBtn">
+              <i class="fas fa-upload" aria-hidden="true"></i> Добавить
+            </button>
+          </div>
+          <p class="stickers-manage-error" id="stickersManageError" role="alert" hidden></p>
+        </div>
+        <div class="modal-footer stickers-manage-footer" id="stickersManageFooter"></div>
       </section>
     </div>
   </section>
