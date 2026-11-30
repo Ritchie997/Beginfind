@@ -357,8 +357,12 @@
 
     document.body.appendChild(container);
 
+    container.querySelectorAll('[data-modal-close]').forEach(function (button) {
+      button.addEventListener('click', closeModal);
+    });
+
     container.addEventListener('click', function (e) {
-      if (e.target === container || e.target.closest('[data-modal-close]')) {
+      if (e.target === container) {
         closeModal();
       }
     });
@@ -5654,8 +5658,7 @@
                    maxlength="100"
                    placeholder="Например: Хроники Серебряного Ветра"
                    autocomplete="off"
-                   required
-                   autofocus>
+                   required>
             <span style="font-size:11px;color:var(--text-muted);margin-top:4px;display:block;">
               Уникальное название вашей франшизы в каталоге AllTell
             </span>
@@ -5778,7 +5781,9 @@
             }
           });
 
-          setTimeout(function () { nameInput.focus(); }, 60);
+          if (!window.matchMedia('(max-width: 768px)').matches) {
+            setTimeout(function () { nameInput.focus(); }, 60);
+          }
         }
       });
     }
