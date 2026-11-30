@@ -152,6 +152,17 @@ async function markRead(userId, ids) {
   );
 }
 
+async function clear(userId, scope) {
+  if (scope !== 'all' && scope !== 'read') {
+    throw new TypeError('Invalid notification clear scope');
+  }
+  const sql = scope === 'read'
+    ? 'DELETE FROM user_notifications WHERE user_id = ? AND read_at IS NOT NULL'
+    : 'DELETE FROM user_notifications WHERE user_id = ?';
+  const result = await run(sql, [userId]);
+  return result.changes;
+}
+
 async function notifyAboutPostMentions({ actor, post, franchiseId, titleFor }) {
   try {
     const content = `${post.title || ''} ${post.body || ''}`;
@@ -182,4 +193,4 @@ async function notifyAboutPostMentions({ actor, post, franchiseId, titleFor }) {
   }
 }
 
-module.exports = { create, notifyAboutComment, notifyAboutPostMentions, makeExcerpt, list, countUnread, takeUnnotified, markRead };
+module.exports = { create, notifyAboutComment, notifyAboutPostMentions, makeExcerpt, list, countUnread, takeUnnotified, markRead, clear };

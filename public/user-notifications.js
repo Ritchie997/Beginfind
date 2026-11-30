@@ -212,6 +212,7 @@
       this.countEl = this.el.querySelector('.notif-bell-count');
       this.dropdown = this.el.querySelector('.notif-bell-dropdown');
       this.listEl = this.el.querySelector('.notif-bell-list');
+      this.clearMenu = this.el.querySelector('.notif-bell-clear-menu');
 
       this.setUnread(this.unread);
 
@@ -225,6 +226,7 @@
       if (readAllBtn) {
         readAllBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
+          this.closeClearMenu();
           const res = await api('/api/notifications/read', 'POST', { all: true });
           if (res && res.success && res.data && typeof res.data.unread === 'number') {
             this.setUnread(res.data.unread);
@@ -233,6 +235,23 @@
           this.render();
         });
       }
+      const clearToggle = this.el.querySelector('[data-notif="toggle-clear"]');
+      if (clearToggle) {
+        clearToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const opening = this.clearMenu && this.clearMenu.hidden;
+          if (this.clearMenu) this.clearMenu.hidden = !opening;
+          clearToggle.setAttribute('aria-expanded', String(!!opening));
+        });
+      }
+      this.el.querySelector('[data-notif="clear-all"]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.clearNotifications('all');
+      });
+      this.el.querySelector('[data-notif="clear-read"]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.clearNotifications('read');
+      });
       if (this.listEl) {
         this.listEl.addEventListener('click', async (e) => {
           const row = e.target.closest('[data-notif-id]');
@@ -325,6 +344,37 @@
     close() {
       this.open = false;
       if (this.dropdown) this.dropdown.hidden = true;
+      this.closeClearMenu();
+    },
+
+    closeClearMenu() {
+      if (this.clearMenu) this.clearMenu.hidden = true;
+      const toggle = this.el && this.el.querySelector('[data-notif="toggle-clear"]');
+      if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    },
+
+    async clearNotifications(scope) {
+      const isAll = scope === 'all';
+      const confirmed = typeof window.showConfirm === 'function'
+        ? await window.showConfirm(
+          isAll ? 'Удалить все уведомления? Это действие нельзя отменить.' : 'Удалить все прочитанные уведомления?',
+          { title: isAll ? 'Очистить все уведомления?' : 'Очистить прочитанные?', confirmLabel: 'Очистить', danger: true }
+        )
+        : window.confirm(isAll ? 'Удалить все уведомления? Это действие нельзя отменить.' : 'Удалить все прочитанные уведомления?');
+      if (!confirmed) return;
+
+      const res = await api('/api/notifications/clear', 'POST', { scope });
+      if (!res || !res.success || !res.data) {
+        const message = (res && res.error) || 'Не удалось очистить уведомления';
+        if (typeof window.showMessage === 'function') window.showMessage(message, 'error');
+        else window.alert(message);
+        return;
+      }
+
+      this.items = isAll ? [] : this.items.filter((n) => !n.read);
+      if (typeof res.data.unread === 'number') this.setUnread(res.data.unread);
+      this.closeClearMenu();
+      this.render();
     },
 
     render() {

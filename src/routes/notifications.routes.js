@@ -85,4 +85,17 @@ router.post('/notifications/read', auth.authenticateToken, auth.checkApproved, a
   }
 });
 
+router.post('/notifications/clear', auth.authenticateToken, auth.checkApproved, async (req, res) => {
+  const scope = req.body && req.body.scope;
+  if (scope !== 'all' && scope !== 'read') {
+    return res.status(400).json({ error: 'scope должен быть all или read' });
+  }
+  try {
+    const deleted = await userNotifications.clear(req.user.id, scope);
+    res.json({ deleted, unread: await userNotifications.countUnread(req.user.id) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 module.exports = router;

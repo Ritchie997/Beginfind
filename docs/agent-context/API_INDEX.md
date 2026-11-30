@@ -247,6 +247,7 @@
 - `GET /notifications/summary`
 - `GET /notifications`
 - `POST /notifications/read`
+- `POST /notifications/clear`
 
 ## `public-articles.routes.js`
 
