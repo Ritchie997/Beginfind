@@ -122,33 +122,6 @@
       <div class="sst-grid stickers-page-grid stickers-mine-grid" id="stickersMineGrid" hidden></div>
     </div>
 
-    <div class="modal-overlay" id="stickersCreateModal" hidden aria-hidden="true">
-      <section class="modal-box stickers-create-modal" role="dialog" aria-modal="true" aria-labelledby="stickersCreateHeading">
-        <div class="modal-header">
-          <h3 id="stickersCreateHeading">Новый набор стикеров</h3>
-          <button type="button" class="modal-close" data-stickers-create-close aria-label="Закрыть">&times;</button>
-        </div>
-        <form id="stickersCreateForm">
-          <div class="modal-body">
-            <div class="form-group">
-              <label class="form-label" for="stickersCreateTitle">Название набора</label>
-              <input type="text" id="stickersCreateTitle" class="form-input" maxlength="100" placeholder="Например: Котики" required>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="stickersCreateDescription">Описание (необязательно)</label>
-              <textarea id="stickersCreateDescription" class="form-textarea" maxlength="200" placeholder="Коротко расскажите о наборе"></textarea>
-            </div>
-            <p class="stickers-create-error" id="stickersCreateError" role="alert" hidden></p>
-            <p class="modal-hint"><i class="fas fa-circle-info" aria-hidden="true"></i> Новый набор будет создан как черновик.</p>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-stickers-create-close>Отмена</button>
-            <button type="submit" class="btn btn-primary" id="stickersCreateSubmitBtn">Создать</button>
-          </div>
-        </form>
-      </section>
-    </div>
-
     <div class="modal-overlay" id="stickersManageModal" hidden aria-hidden="true">
       <section class="modal-box stickers-manage-modal" role="dialog" aria-modal="true" aria-labelledby="stickersManageTitle">
         <div class="modal-header">
@@ -156,6 +129,19 @@
           <button type="button" class="modal-close" data-stickers-manage-close aria-label="Закрыть">&times;</button>
         </div>
         <div class="modal-body">
+          <div class="stickers-manage-details" id="stickersManageDetails">
+            <div class="form-group">
+              <label class="form-label" for="stickersManagePackTitle">Название набора</label>
+              <input type="text" class="form-input" id="stickersManagePackTitle" maxlength="100" placeholder="Например: Котики" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stickersManagePackDescription">Описание (необязательно)</label>
+              <textarea class="form-textarea" id="stickersManagePackDescription" maxlength="200" placeholder="Коротко расскажите о наборе"></textarea>
+            </div>
+            <button type="button" class="btn btn-secondary" id="stickersManageSaveDetails">
+              <i class="fas fa-floppy-disk" aria-hidden="true"></i> Создать набор
+            </button>
+          </div>
           <div class="stickers-manage-meta" id="stickersManageMeta"></div>
           <p class="stickers-manage-hint" id="stickersManageHint" hidden></p>
           <p class="stickers-manage-rejection" id="stickersManageRejection" hidden></p>

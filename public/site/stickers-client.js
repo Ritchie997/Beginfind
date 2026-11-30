@@ -73,119 +73,6 @@
     return result;
   }
 
-  var createSubmitting = false;
-
-  function setCreateError(message) {
-    var errorEl = document.getElementById('stickersCreateError');
-    if (!errorEl) return;
-    errorEl.textContent = message || '';
-    errorEl.hidden = !message;
-  }
-
-  function closeCreateModal() {
-    var modal = document.getElementById('stickersCreateModal');
-    if (!modal) return;
-    modal.hidden = true;
-    modal.setAttribute('aria-hidden', 'true');
-    document.getElementById('stickersHeroCreateBtn')?.focus();
-  }
-
-  function openCreateModal() {
-    if (!getToken()) {
-      showLogin();
-      return;
-    }
-    var modal = document.getElementById('stickersCreateModal');
-    var form = document.getElementById('stickersCreateForm');
-    if (!modal || !form) return;
-    form.reset();
-    setCreateError('');
-    modal.hidden = false;
-    modal.setAttribute('aria-hidden', 'false');
-    document.getElementById('stickersCreateTitle')?.focus();
-  }
-
-  function onCreateClick(event) {
-    var target = event.target;
-    var createButton = target.closest && target.closest('#stickersHeroCreateBtn');
-    if (createButton) {
-      event.preventDefault();
-      openCreateModal();
-      return;
-    }
-
-    var closeButton = target.closest && target.closest('[data-stickers-create-close]');
-    if (closeButton || target.id === 'stickersCreateModal') {
-      event.preventDefault();
-      closeCreateModal();
-    }
-  }
-
-  async function onCreateSubmit(event) {
-    var form = event.target;
-    if (!form || form.id !== 'stickersCreateForm') return;
-    event.preventDefault();
-    if (createSubmitting) return;
-
-    var titleInput = document.getElementById('stickersCreateTitle');
-    var descriptionInput = document.getElementById('stickersCreateDescription');
-    var submitButton = document.getElementById('stickersCreateSubmitBtn');
-    var title = (titleInput?.value || '').trim();
-    var description = (descriptionInput?.value || '').trim();
-
-    if (!getToken()) {
-      closeCreateModal();
-      showLogin();
-      return;
-    }
-    if (!title) {
-      setCreateError('Введите название набора.');
-      titleInput?.focus();
-      return;
-    }
-
-    createSubmitting = true;
-    setCreateError('');
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.textContent = 'Создаём…';
-    }
-
-    try {
-      var result = await apiRequest('/api/stickers/packs', 'POST', {
-        title: title,
-        description: description
-      });
-      closeCreateModal();
-      notify('Черновик набора создан. Добавьте стикеры и отправьте его на модерацию.', 'success');
-      if (result.id != null && window.SiteStickers && typeof window.SiteStickers.showMineAndOpen === 'function') {
-        await window.SiteStickers.showMineAndOpen(result.id);
-      }
-    } catch (error) {
-      if (error.status === 401) {
-        closeCreateModal();
-        showLogin();
-        return;
-      }
-      setCreateError(error.message || 'Не удалось создать набор.');
-    } finally {
-      createSubmitting = false;
-      if (submitButton) {
-        submitButton.disabled = false;
-        submitButton.textContent = 'Создать';
-      }
-    }
-  }
-
-  function onCreateKeydown(event) {
-    var modal = document.getElementById('stickersCreateModal');
-    if (event.key === 'Escape' && modal && !modal.hidden) closeCreateModal();
-  }
-
-  document.addEventListener('click', onCreateClick);
-  document.addEventListener('submit', onCreateSubmit);
-  document.addEventListener('keydown', onCreateKeydown);
-
   var SiteStickers = {
     init: function () {
       if (!window.stickerStore) return function () {};
@@ -204,6 +91,7 @@
       var ownLoadSequence = 0;
       var manageLoadSequence = 0;
       var managedPack = null;
+      var creatingPack = false;
       var selectedFile = null;
       var manageBusy = false;
       var searchTimer = null;
@@ -218,12 +106,29 @@
       function closeManageModal() {
         manageLoadSequence += 1;
         managedPack = null;
+        creatingPack = false;
         selectedFile = null;
         manageBusy = false;
         if (!manageModal) return;
         manageModal.hidden = true;
         manageModal.setAttribute('aria-hidden', 'true');
         document.getElementById('stickersHeroCreateBtn')?.focus();
+      }
+
+      function openNewPack() {
+        if (!getToken()) {
+          showLogin();
+          return;
+        }
+        manageLoadSequence += 1;
+        managedPack = null;
+        creatingPack = true;
+        selectedFile = null;
+        setManageError('');
+        manageModal.hidden = false;
+        manageModal.setAttribute('aria-hidden', 'false');
+        renderNewPack();
+        document.getElementById('stickersManagePackTitle')?.focus();
       }
 
       function showApiError(error, messagePrefix, errorTarget) {
@@ -234,6 +139,37 @@
         }
         if (errorTarget) errorTarget(error.message || messagePrefix);
         else notify(messagePrefix + (error.message ? ': ' + error.message : ''), 'error');
+      }
+
+      function renderNewPack() {
+        var title = document.getElementById('stickersManageTitle');
+        var details = document.getElementById('stickersManageDetails');
+        var packTitle = document.getElementById('stickersManagePackTitle');
+        var description = document.getElementById('stickersManagePackDescription');
+        var meta = document.getElementById('stickersManageMeta');
+        var hint = document.getElementById('stickersManageHint');
+        var rejection = document.getElementById('stickersManageRejection');
+        var stickerGrid = document.getElementById('stickersManageGrid');
+        var upload = document.getElementById('stickersManageUpload');
+        var footer = document.getElementById('stickersManageFooter');
+        if (title) title.textContent = 'Новый набор стикеров';
+        if (details) details.hidden = false;
+        if (packTitle) packTitle.value = '';
+        if (description) description.value = '';
+        if (meta) meta.innerHTML = '';
+        if (hint) {
+          hint.textContent = 'Сначала создайте черновик, затем в этом же окне добавьте к нему стикеры.';
+          hint.hidden = false;
+        }
+        if (rejection) rejection.hidden = true;
+        if (stickerGrid) stickerGrid.innerHTML = '';
+        if (upload) upload.hidden = true;
+        if (footer) footer.innerHTML = '<button type="button" class="btn btn-secondary" data-stickers-manage-close>Закрыть</button>';
+        var saveButton = document.getElementById('stickersManageSaveDetails');
+        if (saveButton) {
+          saveButton.disabled = false;
+          saveButton.innerHTML = '<i class="fas fa-plus" aria-hidden="true"></i> Создать набор';
+        }
       }
 
       function renderOwnPacks(query) {
@@ -290,6 +226,9 @@
 
       function renderManagedPack(pack) {
         var title = document.getElementById('stickersManageTitle');
+        var details = document.getElementById('stickersManageDetails');
+        var packTitle = document.getElementById('stickersManagePackTitle');
+        var description = document.getElementById('stickersManagePackDescription');
         var meta = document.getElementById('stickersManageMeta');
         var hint = document.getElementById('stickersManageHint');
         var rejection = document.getElementById('stickersManageRejection');
@@ -300,6 +239,14 @@
 
         var labels = { draft: 'Черновик', pending: 'На модерации', approved: 'Опубликован', rejected: 'Отклонён' };
         title.textContent = pack.title;
+        if (details) details.hidden = !pack.isOwn;
+        if (packTitle) packTitle.value = pack.title || '';
+        if (description) description.value = pack.description || '';
+        var saveButton = document.getElementById('stickersManageSaveDetails');
+        if (saveButton) {
+          saveButton.disabled = false;
+          saveButton.innerHTML = '<i class="fas fa-floppy-disk" aria-hidden="true"></i> Сохранить название и описание';
+        }
         meta.innerHTML = '<span class="stickers-status-badge ' + escapeHtml(pack.status) + '">' +
           escapeHtml(labels[pack.status] || pack.status) + '</span><span>Автор: ' +
           escapeHtml(pack.authorName || '') + '</span><span>Стикеров: ' +
@@ -341,7 +288,6 @@
           statusAction = '<button type="button" class="btn btn-primary" data-manage-action="resubmit"><i class="fas fa-rotate-right" aria-hidden="true"></i> Отправить повторно</button>';
         }
         footer.innerHTML = statusAction +
-          '<button type="button" class="btn btn-secondary" data-manage-action="rename"><i class="fas fa-pen" aria-hidden="true"></i> Переименовать</button>' +
           '<button type="button" class="btn btn-danger" data-manage-action="delete-pack"><i class="fas fa-trash" aria-hidden="true"></i> Удалить набор</button>' +
           '<button type="button" class="btn btn-secondary" data-stickers-manage-close>Закрыть</button>';
         var fileInput = document.getElementById('stickersManageFile');
@@ -358,6 +304,7 @@
         if (!manageModal) return;
         var sequence = ++manageLoadSequence;
         managedPack = null;
+        creatingPack = false;
         selectedFile = null;
         setManageError('');
         manageModal.hidden = false;
@@ -453,6 +400,58 @@
         }
       }
 
+      async function savePackDetails() {
+        if (manageBusy) return;
+        var titleInput = document.getElementById('stickersManagePackTitle');
+        var descriptionInput = document.getElementById('stickersManagePackDescription');
+        var title = (titleInput?.value || '').trim();
+        var description = (descriptionInput?.value || '').trim();
+        if (!title) {
+          setManageError('Введите название набора.');
+          titleInput?.focus();
+          return;
+        }
+
+        manageBusy = true;
+        var saveButton = document.getElementById('stickersManageSaveDetails');
+        if (saveButton) {
+          saveButton.disabled = true;
+          saveButton.textContent = creatingPack ? 'Создаём…' : 'Сохраняем…';
+        }
+        setManageError('');
+        try {
+          if (creatingPack) {
+            var created = await apiRequest('/api/stickers/packs', 'POST', {
+              title: title,
+              description: description
+            });
+            creatingPack = false;
+            notify('Черновик создан. Теперь добавьте стикеры в этом окне.', 'success');
+            await window.SiteStickers.showMineAndOpen(created.id);
+          } else if (managedPack) {
+            await apiRequest('/api/stickers/packs/' + encodeURIComponent(managedPack.id), 'PUT', {
+              title: title,
+              description: description
+            });
+            notify('Название и описание сохранены.', 'success');
+            await refreshManagedPack();
+            await loadOwnPacks();
+          }
+        } catch (error) {
+          showApiError(error, 'Не удалось сохранить данные набора', setManageError);
+        } finally {
+          manageBusy = false;
+          var button = document.getElementById('stickersManageSaveDetails');
+          if (button && creatingPack) {
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-plus" aria-hidden="true"></i> Создать набор';
+          } else if (button) {
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-floppy-disk" aria-hidden="true"></i> Сохранить название и описание';
+          }
+        }
+      }
+
       async function runManageAction(action, stickerId) {
         if (!managedPack || manageBusy) return;
         var packId = managedPack.id;
@@ -472,20 +471,7 @@
 
         var path = '/api/stickers/packs/' + encodeURIComponent(packId);
         var method = 'POST';
-        var body;
-        if (action === 'rename') {
-          var newTitle = window.prompt('Новое название набора:', managedPack.title);
-          if (newTitle == null) return;
-          newTitle = newTitle.trim();
-          if (!newTitle) {
-            setManageError('Название набора не может быть пустым.');
-            return;
-          }
-          var newDescription = window.prompt('Описание набора (необязательно, до 200 символов):', managedPack.description || '');
-          body = { title: newTitle };
-          if (newDescription != null) body.description = newDescription.trim().slice(0, 200);
-          method = 'PUT';
-        } else if (action === 'delete-pack') {
+        if (action === 'delete-pack') {
           method = 'DELETE';
         } else if (action === 'delete-sticker') {
           path = '/api/stickers/stickers/' + encodeURIComponent(stickerId);
@@ -500,7 +486,7 @@
         setManageError('');
         manageModal?.querySelectorAll('button').forEach(function (button) { button.disabled = true; });
         try {
-          await apiRequest(path, method, body);
+          await apiRequest(path, method);
           if (action === 'delete-pack') {
             closeManageModal();
             notify('Набор удалён.', 'success');
@@ -508,7 +494,6 @@
             return;
           }
           var messages = {
-            rename: 'Данные набора обновлены.',
             'delete-sticker': 'Стикер удалён.',
             publish: 'Набор отправлен на модерацию.',
             unpublish: 'Набор возвращён в черновики.',
@@ -571,6 +556,11 @@
         if (button) openManagedPack(button.dataset.openOwnPack);
       }
 
+      function onHeroCreateClick(event) {
+        event.preventDefault();
+        openNewPack();
+      }
+
       function onChipClick(event) {
         var chip = event.currentTarget;
         var filter = chip.dataset.filter || 'all';
@@ -626,10 +616,12 @@
       }
 
       filterChips.forEach(function (chip) { chip.addEventListener('click', onChipClick); });
+      document.getElementById('stickersHeroCreateBtn')?.addEventListener('click', onHeroCreateClick);
       mineGrid?.addEventListener('click', onMineGridClick);
       manageModal?.addEventListener('click', onManageClick);
       manageModal?.addEventListener('change', onFileChange);
       document.getElementById('stickersManageUploadBtn')?.addEventListener('click', uploadSticker);
+      document.getElementById('stickersManageSaveDetails')?.addEventListener('click', savePackDetails);
       searchEl?.addEventListener('input', onMineSearch);
       window.addEventListener('authChanged', onAuthChanged);
 
@@ -669,13 +661,16 @@
         }
         if (packId != null) await openManagedPack(packId);
       };
+      this.openNewPack = openNewPack;
 
       return function cleanup() {
         filterChips.forEach(function (chip) { chip.removeEventListener('click', onChipClick); });
+        document.getElementById('stickersHeroCreateBtn')?.removeEventListener('click', onHeroCreateClick);
         mineGrid?.removeEventListener('click', onMineGridClick);
         manageModal?.removeEventListener('click', onManageClick);
         manageModal?.removeEventListener('change', onFileChange);
         document.getElementById('stickersManageUploadBtn')?.removeEventListener('click', uploadSticker);
+        document.getElementById('stickersManageSaveDetails')?.removeEventListener('click', savePackDetails);
         searchEl?.removeEventListener('input', onMineSearch);
         window.removeEventListener('authChanged', onAuthChanged);
         window.removeEventListener('storage', onStorage);

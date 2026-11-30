@@ -66,77 +66,30 @@ test('GET /stickers serves public stickers.html page', async () => {
   assert.match(res.rawBody, /data-page="stickers"/);
   assert.match(res.rawBody, /sticker-pack-view\.js/);
   assert.match(res.rawBody, /sticker-store\.js/);
-  assert.match(res.rawBody, /id="stickersCreateModal"/);
-  assert.match(res.rawBody, /id="stickersCreateForm"/);
+  assert.doesNotMatch(res.rawBody, /id="stickersCreateModal"/);
+  assert.doesNotMatch(res.rawBody, /id="stickersCreateForm"/);
   assert.match(res.rawBody, /id="stickersMineGrid"/);
   assert.match(res.rawBody, /id="stickersManageModal"/);
   assert.match(res.rawBody, /id="stickersManageUploadBtn"/);
+  assert.match(res.rawBody, /id="stickersManagePackTitle"/);
+  assert.match(res.rawBody, /id="stickersManagePackDescription"/);
   assert.match(res.rawBody, /site\/stickers-client\.js/);
 });
 
-test('public stickers create button opens a modal and submits without admin navigation', async () => {
-  const listeners = {};
-  const modal = {
-    hidden: true,
-    setAttribute(name, value) { this[name] = value; }
-  };
-  const elements = {
-    stickersHeroCreateBtn: { focus() {} },
-    stickersCreateModal: modal,
-    stickersCreateForm: { id: 'stickersCreateForm', reset() {} },
-    stickersCreateError: { hidden: true, textContent: '' },
-    stickersCreateTitle: { value: 'Мой набор', focus() {} },
-    stickersCreateDescription: { value: 'Описание' },
-    stickersCreateSubmitBtn: { disabled: false, textContent: 'Создать' }
-  };
-  const document = {
-    readyState: 'loading',
-    body: { dataset: { page: 'stickers' }, appendChild() {} },
-    addEventListener(type, callback) { listeners[type] = callback; },
-    getElementById(id) { return elements[id] || null; }
-  };
-  let request;
-  let successMessage;
-  let openedPackId;
-  const window = {
-    authManager: { getToken: () => 'user-token' },
-    SiteStickers: { async showMineAndOpen(packId) { openedPackId = packId; } },
-    addEventListener() {},
-    showMessageOnPage(message, type) { successMessage = { message, type }; },
-    location: { assign(url) { this.href = url; } }
-  };
-  const context = vm.createContext({
-    document,
-    window,
-    fetch: async (url, options) => {
-      request = { url, options };
-      return { status: 201, ok: true, json: async () => ({ id: 42 }) };
-    }
-  });
-  const clientPath = path.resolve(__dirname, '../../public/site/stickers-client.js');
-  vm.runInContext(fs.readFileSync(clientPath, 'utf8'), context);
-  window.SiteStickers.showMineAndOpen = async (packId) => { openedPackId = packId; };
-
-  listeners.click({
-    target: { id: '', closest: (selector) => selector === '#stickersHeroCreateBtn' ? elements.stickersHeroCreateBtn : null },
-    preventDefault() {}
-  });
-  assert.equal(modal.hidden, false);
-
-  await listeners.submit({
-    target: elements.stickersCreateForm,
-    preventDefault() {}
-  });
-  assert.equal(request.url, '/api/stickers/packs');
-  assert.equal(request.options.headers.Authorization, 'Bearer user-token');
-  assert.deepEqual(JSON.parse(request.options.body), { title: 'Мой набор', description: 'Описание' });
-  assert.equal(modal.hidden, true);
-  assert.equal(successMessage.type, 'success');
-  assert.equal(openedPackId, 42);
-  assert.equal(window.location.href, undefined);
+test('admin sticker manager uses the pack modal for creation and inline details', () => {
+  const adminHtmlPath = path.resolve(__dirname, '../../public/views/stickers.html');
+  const adminHtml = fs.readFileSync(adminHtmlPath, 'utf8');
+  const adminClient = fs.readFileSync(path.resolve(__dirname, '../../public/stickers-manager.js'), 'utf8');
+  assert.doesNotMatch(adminHtml, /id="stickersCreateModal"/);
+  assert.match(adminHtml, /id="stickersPackDetails"/);
+  assert.match(adminHtml, /id="stickersPackEditTitle"/);
+  assert.match(adminHtml, /id="stickersPackEditDescription"/);
+  assert.match(adminHtml, /id="stickersPackSaveDetailsBtn"/);
+  assert.doesNotMatch(adminClient, /prompt\('Новое название набора'/);
+  assert.doesNotMatch(adminClient, /prompt\('Описание набора/);
 });
 
-test('public stickers page opens the new draft in its own management modal', async () => {
+test('public stickers page creates a draft and uploads a sticker in one modal', async () => {
   const elements = {};
   const makeElement = (id) => {
     if (!elements[id]) {
@@ -174,6 +127,7 @@ test('public stickers page opens the new draft in its own management modal', asy
   };
   const requests = [];
   const uploadedFields = [];
+  let successMessage;
   class TestFormData {
     append(name, value) { uploadedFields.push([name, value]); }
   }
@@ -182,7 +136,7 @@ test('public stickers page opens the new draft in its own management modal', asy
     stickerStore: { mountPage() {}, setFilter() {}, refresh() {} },
     addEventListener() {},
     removeEventListener() {},
-    showMessageOnPage() {},
+    showMessageOnPage(message, type) { successMessage = { message, type }; },
     setTimeout,
     clearTimeout,
     location: { assign() {} }
@@ -192,27 +146,45 @@ test('public stickers page opens the new draft in its own management modal', asy
     window,
     FormData: TestFormData,
     fetch: async (url, options) => {
-      requests.push(url);
+      requests.push({ url, options });
+      if (url === '/api/stickers/packs' && options.method === 'POST') {
+        return { ok: true, status: 201, json: async () => ({ id: 42 }) };
+      }
       if (url.endsWith('/stickers') && options.method === 'POST') {
         return { ok: true, status: 201, json: async () => ({ id: 21, alias: 'wave' }) };
       }
       const body = url.endsWith('/mine')
-        ? [{ id: 7, title: 'Мой черновик', description: '', status: 'draft', stickersCount: 0, stickers: [] }]
-        : { id: 7, title: 'Мой черновик', description: '', slug: 'my-draft', status: 'draft', isOwn: true, stickers: [] };
+        ? [{ id: 42, title: 'Мой черновик', description: 'Описание', status: 'draft', stickersCount: 0, stickers: [] }]
+        : { id: 42, title: 'Мой черновик', description: 'Описание', slug: 'my-draft', status: 'draft', isOwn: true, stickers: [] };
       return { ok: true, status: 200, json: async () => body };
     }
   });
   const clientPath = path.resolve(__dirname, '../../public/site/stickers-client.js');
   vm.runInContext(fs.readFileSync(clientPath, 'utf8'), context);
 
-  await window.SiteStickers.showMineAndOpen(7);
+  makeElement('stickersHeroCreateBtn').handlers.click({ preventDefault() {} });
+  assert.equal(makeElement('stickersManageModal').hidden, false);
+  assert.equal(makeElement('stickersManageUpload').hidden, true);
+  makeElement('stickersManagePackTitle').value = 'Мой черновик';
+  makeElement('stickersManagePackDescription').value = 'Описание';
+  await makeElement('stickersManageSaveDetails').handlers.click();
 
-  assert.deepEqual(requests, ['/api/stickers/mine', '/api/stickers/packs/7']);
+  assert.deepEqual(requests.slice(0, 3).map((request) => request.url), [
+    '/api/stickers/packs',
+    '/api/stickers/mine',
+    '/api/stickers/packs/42'
+  ]);
+  assert.deepEqual(JSON.parse(requests[0].options.body), {
+    title: 'Мой черновик',
+    description: 'Описание'
+  });
+  assert.equal(requests[0].options.headers.Authorization, 'Bearer user-token');
   assert.equal(makeElement('stickersMineGrid').hidden, false);
   assert.equal(makeElement('stickersManageModal').hidden, false);
   assert.equal(makeElement('stickersManageTitle').textContent, 'Мой черновик');
   assert.match(makeElement('stickersManageFooter').innerHTML, /data-manage-action="publish"/);
   assert.equal(makeElement('stickersManageUpload').hidden, false);
+  assert.equal(successMessage.type, 'success');
 
   const file = { name: 'wave.png', size: 1024 };
   makeElement('stickersManageFile').files = [file];
@@ -220,10 +192,23 @@ test('public stickers page opens the new draft in its own management modal', asy
   makeElement('stickersManageAlias').value = 'wave';
   await makeElement('stickersManageUploadBtn').handlers.click();
 
-  assert.equal(requests[2], '/api/stickers/packs/7/stickers');
+  assert.equal(requests[3].url, '/api/stickers/packs/42/stickers');
   assert.deepEqual(uploadedFields, [['sticker', file], ['alias', 'wave']]);
-  assert.equal(requests[3], '/api/stickers/packs/7');
-  assert.equal(requests[4], '/api/stickers/mine');
+  assert.equal(requests[4].url, '/api/stickers/packs/42');
+  assert.equal(requests[5].url, '/api/stickers/mine');
+
+  makeElement('stickersManagePackTitle').value = 'Новое название';
+  makeElement('stickersManagePackDescription').value = 'Обновлённое описание';
+  await makeElement('stickersManageSaveDetails').handlers.click();
+
+  assert.equal(requests[6].url, '/api/stickers/packs/42');
+  assert.equal(requests[6].options.method, 'PUT');
+  assert.deepEqual(JSON.parse(requests[6].options.body), {
+    title: 'Новое название',
+    description: 'Обновлённое описание'
+  });
+  assert.equal(requests[7].url, '/api/stickers/packs/42');
+  assert.equal(requests[8].url, '/api/stickers/mine');
 });
 
 test('GET /api/stickers/packs/:id allows guest viewing of approved pack and denies draft', async () => {

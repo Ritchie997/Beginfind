@@ -18,7 +18,7 @@
 | Черновики и папки черновиков | `src/routes/drafts.routes.js`, `src/services/drafts-store.js` | `public/spa-router.js`, `editor-manager.js` |
 | Интерактивные карты и миры | `src/routes/maps.routes.js`, `src/services/maps-store.js`, `worlds-store.js`, `map-access.js`, `map-tiler.js` | `public/maps/map-core.js`, `map-editor.js`, `maps-ui.js`, `map-calendar.js` |
 | Галерея | `src/routes/gallery.routes.js`, `src/services/gallery-store.js` | Админка: `public/gallery.js`, `public/gallery.css`, `public/views/gallery.html`; витрина: `public/site/gallery.html`, `public/site/gallery-client.js`, `public/site/gallery.css` |
-| Стикеры | `src/routes/stickers.routes.js`, `src/services/stickers-store.js` | Публичное создание и управление своими наборами: `public/site/stickers-client.js`; админское управление: `public/stickers-manager.js`; общий каталог и просмотр: `public/sticker-store.js`, `public/sticker-pack-view.js` |
+| Стикеры | `src/routes/stickers.routes.js`, `src/services/stickers-store.js` | Публичное создание и управление своими наборами в одном окне: `public/site/stickers-client.js`; админское создание/управление в окне набора: `public/stickers-manager.js`; общий каталог и просмотр: `public/sticker-store.js`, `public/sticker-pack-view.js` |
 | Обращения и модерация кейсов | `src/routes/feedback.routes.js`, `src/services/feedback-store.js` | `public/feedback-manager.js`, `public/views/feedback.html` |
 | Бэкапы | `src/routes/backups.routes.js`, `src/services/backup.js`, `backup-settings.js` | `public/backup-ui.js`, `public/views/settings.html` |
 | Очистка загрузок | `src/routes/cleanup.routes.js`, `src/services/cleanup.js`, `cleanup-settings.js` | `public/cleanup-ui.js`, `public/views/settings.html` |

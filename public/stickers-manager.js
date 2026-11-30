@@ -76,14 +76,18 @@
 
       document.getElementById('stickersCreateBtn')?.addEventListener('click', () => this.openCreateModal());
       document.getElementById('stickersMineEmptyCreateBtn')?.addEventListener('click', () => this.openCreateModal());
-      document.getElementById('stickersCreateCloseBtn')?.addEventListener('click', () => this.closeCreateModal());
-      document.getElementById('stickersCreateCancelBtn')?.addEventListener('click', () => this.closeCreateModal());
-      document.getElementById('stickersCreateConfirmBtn')?.addEventListener('click', (e) => runExclusive(e.currentTarget, () => this.submitCreate()));
-      document.getElementById('stickersCreateModal')?.addEventListener('click', (e) => {
-        if (e.target.id === 'stickersCreateModal') this.closeCreateModal();
-      });
-      document.getElementById('stickersCreateTitle')?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') runExclusive(document.getElementById('stickersCreateConfirmBtn'), () => this.submitCreate());
+      document.getElementById('stickersPackSaveDetailsBtn')?.addEventListener('click', (e) => runExclusive(e.currentTarget, () => {
+        if (this.currentPackMode === 'create') return this.submitCreate();
+        return this.renamePack();
+      }));
+      document.getElementById('stickersPackEditTitle')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runExclusive(document.getElementById('stickersPackSaveDetailsBtn'), () => {
+            if (this.currentPackMode === 'create') return this.submitCreate();
+            return this.renamePack();
+          });
+        }
       });
 
       let searchInput = document.getElementById('stickersCatalogSearch');
@@ -96,7 +100,6 @@
       document.getElementById('stickersPackModal')?.addEventListener('click', (e) => {
         if (e.target.id === 'stickersPackModal') this.closePackModal();
       });
-
       document.getElementById('stickersUploadPickBtn')?.addEventListener('click', () => {
         document.getElementById('stickersUploadFileInput')?.click();
       });
@@ -675,22 +678,21 @@
         </div>`;
     }
 
-    // ---------- Модалка "Создать набор" ----------
+    // ---------- Создание набора в общей модалке ----------
 
     openCreateModal() {
-      document.getElementById('stickersCreateTitle').value = '';
-      document.getElementById('stickersCreateDescription').value = '';
-      document.getElementById('stickersCreateModal').hidden = false;
-      document.getElementById('stickersCreateTitle').focus();
-    }
-
-    closeCreateModal() {
-      document.getElementById('stickersCreateModal').hidden = true;
+      this.currentPack = null;
+      this.currentPackMode = 'create';
+      this.selectedFile = null;
+      this.collabFile = null;
+      this.renderPackModal();
+      document.getElementById('stickersPackModal').hidden = false;
+      document.getElementById('stickersPackEditTitle').focus();
     }
 
     async submitCreate() {
-      const title = document.getElementById('stickersCreateTitle').value.trim();
-      const description = document.getElementById('stickersCreateDescription').value.trim();
+      const title = document.getElementById('stickersPackEditTitle').value.trim();
+      const description = document.getElementById('stickersPackEditDescription').value.trim();
       if (!title) { showMessage('Введите название набора', 'warning'); return; }
 
       try {
@@ -699,11 +701,10 @@
           showMessage(`Не удалось создать набор: ${result.data?.error || result.error || ''}`, 'error');
           return;
         }
-        this.closeCreateModal();
         showMessage('Черновик создан — добавьте стикеры и опубликуйте набор, когда он будет готов', 'success');
         await this.loadMine();
         this.switchTab('mine');
-        this.openPackModal(result.data.id, 'own');
+        await this.openPackModal(result.data.id, 'own');
       } catch (e) {
         showMessage('Неожиданная ошибка при создании набора', 'error');
       }
@@ -741,9 +742,31 @@
     renderPackModal() {
       const pack = this.currentPack;
       const mode = this.currentPackMode;
+      if (!pack && mode === 'create') {
+        document.getElementById('stickersPackRejectBox')?.remove();
+        document.getElementById('stickersPackHintBox')?.remove();
+        document.getElementById('stickersPackModalTitle').textContent = 'Новый набор стикеров';
+        document.getElementById('stickersPackDetails').hidden = false;
+        document.getElementById('stickersPackEditTitle').value = '';
+        document.getElementById('stickersPackEditDescription').value = '';
+        document.getElementById('stickersPackSaveDetailsBtn').innerHTML = '<i class="fas fa-plus"></i> Создать набор';
+        document.getElementById('stickersPackModalMeta').innerHTML = '';
+        document.getElementById('stickersPackModalGrid').innerHTML = '';
+        document.getElementById('stickersPackModalUploadRow').hidden = true;
+        document.getElementById('stickersPackModalFooter').innerHTML =
+          '<div class="modal-hint"><i class="fas fa-circle-info"></i> Сначала создайте черновик. Затем в этом же окне загрузите картинки и настройте набор.</div>';
+        return;
+      }
       if (!pack) return;
 
       document.getElementById('stickersPackModalTitle').textContent = pack.title;
+      const detailsEl = document.getElementById('stickersPackDetails');
+      const canEditDetails = mode === 'own' || pack.isOwn || !!pack.canModerate;
+      detailsEl.hidden = !canEditDetails;
+      document.getElementById('stickersPackEditTitle').value = pack.title || '';
+      document.getElementById('stickersPackEditDescription').value = pack.description || '';
+      document.getElementById('stickersPackSaveDetailsBtn').innerHTML =
+        '<i class="fas fa-floppy-disk"></i> Сохранить название и описание';
 
       const metaEl = document.getElementById('stickersPackModalMeta');
       metaEl.innerHTML = `
@@ -833,7 +856,6 @@
         }
         return `
           ${statusAction}
-          <button type="button" class="btn btn-secondary" id="stickersRenameBtn"><i class="fas fa-pen"></i> Переименовать</button>
           <button type="button" class="btn btn-danger" id="stickersDeletePackBtn"><i class="fas fa-trash"></i> Удалить набор</button>
         `;
       }
@@ -860,7 +882,6 @@
         : '';
       return `
         ${subBtn}
-        <button type="button" class="btn btn-secondary" id="stickersModRenameBtn"><i class="fas fa-pen"></i> Изменить</button>
         ${revokeBtn}
         <button type="button" class="btn btn-danger" id="stickersModDeletePackBtn"><i class="fas fa-trash"></i> Удалить</button>
       `;
@@ -868,7 +889,6 @@
 
     bindPackModalFooter(pack, mode) {
       if (mode === 'own') {
-        document.getElementById('stickersRenameBtn')?.addEventListener('click', () => this.renamePack());
         document.getElementById('stickersPublishBtn')?.addEventListener('click', () => this.publishPack(pack.id));
         document.getElementById('stickersUnpublishBtn')?.addEventListener('click', () => this.unpublishPack());
         document.getElementById('stickersResubmitBtn')?.addEventListener('click', () => this.resubmitPack());
@@ -881,7 +901,6 @@
           await this.toggleSubscribe(pack.id, !!pack.subscribed);
           await this.openPackModal(pack.id, 'catalog');
         });
-        document.getElementById('stickersModRenameBtn')?.addEventListener('click', () => this.renamePack());
         document.getElementById('stickersRevokePackBtn')?.addEventListener('click', () => this.openRevokeModal());
         document.getElementById('stickersModDeletePackBtn')?.addEventListener('click', () => this.deletePack());
       }
@@ -935,31 +954,25 @@
     }
 
     async renamePack() {
-      const newTitle = prompt('Новое название набора:', this.currentPack.title);
-      if (newTitle == null) return;
-      const trimmed = newTitle.trim();
-      if (!trimmed) return;
-
-      // Тем же прямым prompt()-подходом, что и название — описание короткое
-      // (до 200 символов), полноценная форма ради одного текстового поля
-      // была бы избыточна. Пустая строка — осознанно очистить описание,
-      // Cancel (null) — не менять его вовсе.
-      const newDescription = prompt('Описание набора (необязательно, до 200 символов):', this.currentPack.description || '');
-      const description = newDescription == null ? undefined : newDescription.trim().slice(0, 200);
+      if (!this.currentPack) return;
+      const title = document.getElementById('stickersPackEditTitle').value.trim();
+      const description = document.getElementById('stickersPackEditDescription').value.trim();
+      if (!title) {
+        showMessage('Введите название набора', 'warning');
+        document.getElementById('stickersPackEditTitle').focus();
+        return;
+      }
 
       try {
-        const result = await window.apiClient.renameStickerPack(this.currentPack.id, trimmed, description);
+        const result = await window.apiClient.renameStickerPack(this.currentPack.id, title, description);
         if (!result.success) {
-          showMessage(`Не удалось переименовать набор: ${result.data?.error || result.error || ''}`, 'error');
+          showMessage(`Не удалось сохранить данные набора: ${result.data?.error || result.error || ''}`, 'error');
           return;
         }
         await this.openPackModal(this.currentPack.id, this.currentPackMode);
-        // Не обязательно "Мои наборы" — тем же путём переименовывает и
-        // модератор чужой набор из каталога (см. renderPackModalFooter),
-        // тогда актуальную карточку нужно обновить в открытой сейчас вкладке.
         await this.refreshCurrentList();
       } catch (e) {
-        showMessage('Неожиданная ошибка при переименовании набора', 'error');
+        showMessage('Неожиданная ошибка при сохранении данных набора', 'error');
       }
     }
 
