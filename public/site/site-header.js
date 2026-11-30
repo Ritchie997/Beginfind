@@ -24,7 +24,16 @@
           <div class="notif-bell-dropdown" hidden>
             <div class="notif-bell-head">
               <b>Уведомления</b>
-              <button type="button" class="notif-bell-readall" data-notif="read-all">Прочитать все</button>
+              <div class="notif-bell-actions">
+                <button type="button" class="notif-bell-readall" data-notif="read-all">Прочитать все</button>
+                <div class="notif-bell-clear">
+                  <button type="button" class="notif-bell-readall" data-notif="toggle-clear" aria-expanded="false" aria-controls="notif-clear-menu">Очистить</button>
+                  <div class="notif-bell-clear-menu" id="notif-clear-menu" role="menu" aria-label="Очистить уведомления" hidden>
+                    <button type="button" role="menuitem" data-notif="clear-all">Очистить всё</button>
+                    <button type="button" role="menuitem" data-notif="clear-read">Очистить прочитанное</button>
+                  </div>
+                </div>
+              </div>
             </div>
             <div class="notif-bell-list"></div>
           </div>
@@ -127,7 +136,16 @@
             <div class="notif-bell-dropdown" hidden>
               <div class="notif-bell-head">
                 <b>Уведомления</b>
-                <button type="button" class="notif-bell-readall" data-notif="read-all">Прочитать все</button>
+                <div class="notif-bell-actions">
+                  <button type="button" class="notif-bell-readall" data-notif="read-all">Прочитать все</button>
+                  <div class="notif-bell-clear">
+                    <button type="button" class="notif-bell-readall" data-notif="toggle-clear" aria-expanded="false" aria-controls="notif-clear-menu">Очистить</button>
+                    <div class="notif-bell-clear-menu" id="notif-clear-menu" role="menu" aria-label="Очистить уведомления" hidden>
+                      <button type="button" role="menuitem" data-notif="clear-all">Очистить всё</button>
+                      <button type="button" role="menuitem" data-notif="clear-read">Очистить прочитанное</button>
+                    </div>
+                  </div>
+                </div>
               </div>
               <div class="notif-bell-list"></div>
             </div>
