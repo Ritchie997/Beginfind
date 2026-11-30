@@ -682,8 +682,7 @@
       }
 
       if (dom.deckLiveSyncBtn) {
-        dom.deckLiveSyncBtn.style.display = (state.currentStation || (state.stations && state.stations.length)) ? 'inline-flex' : 'none';
-        dom.deckLiveSyncBtn.title = 'Переключиться на живой эфир радиостанций';
+        dom.deckLiveSyncBtn.style.display = 'none';
       }
 
       if (dom.deckUnfreezeBtn) {

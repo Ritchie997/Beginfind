@@ -4564,13 +4564,44 @@ body.articles-page .content-body {
 }
 
 @media (max-width: 900px) {
-  .alltell-global-vol-slider,
-  .alltell-global-link-btn,
-  #globalAudioMuteBtn {
-    display: none !important;
+  .alltell-global-audio-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "info actions"
+      "center center";
+    gap: 8px 12px;
   }
+
+  .alltell-global-audio-info {
+    grid-area: info;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .alltell-global-audio-center {
+    grid-area: center;
+    width: 100%;
+    max-width: none;
+  }
+
   .alltell-global-audio-actions {
+    grid-area: actions;
     display: flex !important;
+    gap: 6px;
+  }
+
+  .alltell-global-vol-slider {
+    display: block;
+    width: 60px;
+  }
+
+  .alltell-global-link-btn {
+    display: inline-flex;
+  }
+
+  #globalAudioMuteBtn {
+    display: flex;
   }
 }
 
@@ -4581,10 +4612,11 @@ body.articles-page .content-body {
 
   .alltell-global-audio-inner {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(50px, 1fr) auto 40px;
     grid-template-areas:
-      "info actions"
-      "center center";
+      "info info info close"
+      "center center center center"
+      "mute volume radio radio";
     gap: 8px 10px;
   }
 
@@ -4603,23 +4635,67 @@ body.articles-page .content-body {
   }
 
   .alltell-global-audio-actions {
-    grid-area: actions;
-    gap: 4px;
+    display: contents !important;
   }
 
   .alltell-global-audio-center {
     grid-area: center;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     width: 100%;
     max-width: none;
     gap: 4px;
   }
 
   .alltell-global-controls-row {
-    gap: 14px;
+    order: 2;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .alltell-global-audio-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+
+  .alltell-global-play-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
   }
 
   .alltell-global-progress-wrap {
+    order: 1;
     gap: 6px;
+  }
+
+  #globalAudioMuteBtn {
+    display: flex !important;
+    grid-area: mute;
+    justify-self: center;
+  }
+
+  .alltell-global-vol-slider {
+    display: block !important;
+    grid-area: volume;
+    width: min(140px, 100%);
+    justify-self: stretch;
+  }
+
+  .alltell-global-link-btn {
+    display: inline-flex !important;
+    grid-area: radio;
+    justify-self: center;
+    padding: 5px 8px;
+    font-size: 0.72rem;
   }
 
   .alltell-global-time {
@@ -4629,10 +4705,20 @@ body.articles-page .content-body {
 
   .alltell-global-progress-bar {
     height: 6px;
-    padding: 8px 0;
+    min-height: 6px;
+    padding: 12px 0;
     box-sizing: content-box;
     background-clip: content-box;
     touch-action: pan-y;
+  }
+
+  .alltell-global-close-btn {
+    grid-area: close;
+    justify-self: center;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
   }
 }
 

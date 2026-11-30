@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/global-styles.css">
 <link rel="stylesheet" href="/site/site.css">
 <link rel="stylesheet" href="/site/radio.css">
-<link rel="stylesheet" href="/site/radio-mobile.css?v=9" media="(max-width: 768px)">
+<link rel="stylesheet" href="/site/radio-mobile.css?v=11" media="(max-width: 768px)">
 <link rel="stylesheet" href="/image-lightbox.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -178,27 +178,20 @@
       <!-- Главная эфирная дека (Плеер радио) -->
       <div class="radio-deck" id="radioMainDeck">
         <div class="radio-deck-header">
-          <div class="radio-station-badge">
-            <div class="radio-station-avatar" id="deckStationAvatar">
-              <i class="fas fa-broadcast-tower"></i>
-            </div>
-            <div class="radio-station-info">
-              <h2 id="deckStationTitle">
-                <span>Выберите станцию</span>
-                <span class="radio-freq-pill" id="deckStationFreq">--- FM</span>
-              </h2>
-              <div class="radio-station-owner" id="deckStationOwner">Вещание не запущено</div>
-            </div>
+          <div class="radio-station-info">
+            <h2 id="deckStationTitle">
+              <span>Выберите станцию</span>
+              <span class="radio-freq-pill" id="deckStationFreq">--- FM</span>
+            </h2>
+            <div class="radio-station-owner" id="deckStationOwner">Вещание не запущено</div>
           </div>
           <div class="radio-status-tag is-offline" id="deckStatusTag">Офлайн</div>
         </div>
 
         <div class="radio-deck-body">
-          <div class="radio-track-display">
-            <div class="radio-track-meta">
-              <span class="radio-track-type-badge type-track" id="deckTrackType">Музыка</span>
-              <div class="radio-current-track-title" id="deckTrackTitle">Тишина в эфире</div>
-              <div class="radio-current-track-sub" id="deckTrackSub">Настройтесь на активную частоту ниже</div>
+          <div class="radio-deck-artwork">
+            <div class="radio-station-avatar" id="deckStationAvatar">
+              <i class="fas fa-broadcast-tower"></i>
             </div>
             <div class="radio-visualizer" id="deckVisualizer">
               <div class="radio-visualizer-bar"></div>
@@ -209,6 +202,12 @@
               <div class="radio-visualizer-bar"></div>
               <div class="radio-visualizer-bar"></div>
             </div>
+          </div>
+
+          <div class="radio-track-meta">
+            <span class="radio-track-type-badge type-track" id="deckTrackType">Музыка</span>
+            <div class="radio-current-track-title" id="deckTrackTitle">Тишина в эфире</div>
+            <div class="radio-current-track-sub" id="deckTrackSub">Настройтесь на активную частоту ниже</div>
           </div>
 
           <div class="radio-progress-container">

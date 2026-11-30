@@ -86,21 +86,9 @@
   }
 
   body[data-page="radio"] .radio-deck-header {
-    align-items: flex-start;
+    align-items: center;
     gap: 10px;
     margin-bottom: 12px;
-  }
-
-  body[data-page="radio"] .radio-station-badge {
-    min-width: 0;
-    gap: 10px;
-  }
-
-  body[data-page="radio"] .radio-station-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    font-size: 1.15rem;
   }
 
   body[data-page="radio"] .radio-station-info {
@@ -128,18 +116,25 @@
   }
 
   body[data-page="radio"] .radio-deck-body {
-    padding: 12px;
-    margin-bottom: 10px;
+    padding: 8px 0 0;
+    margin-bottom: 0;
   }
 
-  body[data-page="radio"] .radio-track-display {
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
+  body[data-page="radio"] .radio-deck-artwork {
+    width: min(100%, 190px);
+    margin-bottom: 12px;
   }
 
   body[data-page="radio"] .radio-track-meta {
     min-width: 0;
+    text-align: center;
+  }
+
+  body[data-page="radio"] .radio-deck-artwork .radio-station-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    font-size: 3rem;
   }
 
   body[data-page="radio"] .radio-current-track-title {
@@ -152,12 +147,14 @@
     line-height: 1.4;
   }
 
-  body[data-page="radio"] .radio-visualizer {
+  body[data-page="radio"] .radio-deck-artwork .radio-visualizer {
+    position: absolute;
+    inset: auto 0 0;
     display: flex;
-    flex: 0 0 auto;
+    flex: none;
     gap: 2px;
-    height: 36px;
-    padding: 0 2px;
+    height: 42px;
+    padding: 6px 10px;
   }
 
   body[data-page="radio"] .radio-visualizer-bar {
@@ -166,7 +163,7 @@
   }
 
   body[data-page="radio"] .radio-progress-container {
-    margin-top: 10px;
+    margin-top: 12px;
   }
 
   body[data-page="radio"] .radio-progress-bar,
@@ -191,30 +188,67 @@
   }
 
   body[data-page="radio"] .radio-deck-controls {
-    align-items: center;
-    gap: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
   }
 
   body[data-page="radio"] .radio-controls-main {
-    flex: 1 1 100%;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(2, 44px);
+    align-items: center;
+    justify-items: center;
+    width: 100%;
+    gap: 4px 2px;
+  }
+
+  body[data-page="radio"] #deckPrevBtn {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  body[data-page="radio"] #deckPlayBtn {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  body[data-page="radio"] #deckNextBtn {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  body[data-page="radio"] #deckLoopBtn {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  body[data-page="radio"] #deckUnfreezeBtn {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  body[data-page="radio"] #deckLiveSyncBtn {
+    grid-column: 4 / span 2;
+    grid-row: 2;
   }
 
   body[data-page="radio"] .radio-controls-main .radio-action-btn,
   body[data-page="radio"] .radio-volume-control .radio-action-btn {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
     border-radius: 10px;
     background: var(--background-tertiary, #202225);
   }
 
   body[data-page="radio"] .radio-controls-main .radio-btn-play {
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    flex: 0 0 48px;
   }
 
   body[data-page="radio"] .radio-controls-main .radio-action-btn.btn-live {
@@ -228,7 +262,7 @@
 
   body[data-page="radio"] .radio-volume-control {
     width: 100%;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 8px;
   }
 
@@ -880,10 +914,11 @@
 
   body[data-page="radio"] .alltell-global-audio-inner {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(50px, 1fr) auto 40px;
     grid-template-areas:
-      "info actions"
-      "center center";
+      "info info info close"
+      "center center center center"
+      "mute volume radio radio";
     gap: 6px 8px;
   }
 
@@ -932,37 +967,43 @@
 
   body[data-page="radio"] .alltell-global-audio-center {
     grid-area: center;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
     width: 100%;
     max-width: none;
   }
 
   body[data-page="radio"] .alltell-global-controls-row {
-    grid-row: 1;
-    grid-column: 2;
-    justify-content: flex-end;
-    gap: 2px;
+    order: 2;
+    justify-content: center;
+    gap: 10px;
   }
 
   body[data-page="radio"] .alltell-global-audio-btn {
-    min-width: 30px;
-    min-height: 30px;
-    padding: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
     font-size: 12px;
   }
 
   body[data-page="radio"] .alltell-global-play-btn {
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
   }
 
   body[data-page="radio"] .alltell-global-progress-wrap {
-    grid-row: 1;
-    grid-column: 1;
+    order: 1;
     min-width: 0;
+    width: 100%;
     gap: 5px;
   }
 
@@ -973,14 +1014,37 @@
   }
 
   body[data-page="radio"] .alltell-global-audio-actions {
-    grid-area: actions;
+    display: contents !important;
+  }
+
+  body[data-page="radio"] #globalAudioMuteBtn {
     display: flex !important;
-    gap: 0;
+    grid-area: mute;
+    justify-self: center;
+  }
+
+  body[data-page="radio"] .alltell-global-vol-slider {
+    display: block !important;
+    grid-area: volume;
+    width: min(140px, 100%);
+    justify-self: stretch;
+  }
+
+  body[data-page="radio"] .alltell-global-link-btn {
+    display: inline-flex !important;
+    grid-area: radio;
+    justify-self: center;
+    padding: 5px 8px;
+    font-size: 11px;
   }
 
   body[data-page="radio"] .alltell-global-close-btn {
-    width: 30px;
-    height: 30px;
+    grid-area: close;
+    justify-self: center;
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
     padding: 4px;
   }
 
