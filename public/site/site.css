@@ -246,6 +246,10 @@
     transition: all 0.2s ease;
 }
 
+.site-admin-toggle[hidden] {
+    display: none;
+}
+
 .site-admin-toggle i {
     color: var(--yellow);
     font-size: 13px;

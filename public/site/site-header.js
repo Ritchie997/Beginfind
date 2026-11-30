@@ -18,7 +18,7 @@
       </nav>
       <div class="site-header-actions">
         <div class="site-search"><i class="fas fa-search" aria-hidden="true"></i><input id="siteSearchInput" type="text" placeholder="Поиск по сайту (Ctrl+K)..." aria-label="Поиск по сайту"></div>
-        <a href="/admin-panel" class="site-admin-toggle" title="Переключиться в админ-панель"><i class="fas fa-shield-halved"></i><span>Админ-панель</span></a>
+        <a href="/admin-panel" class="site-admin-toggle" title="Переключиться в админ-панель" hidden><i class="fas fa-shield-halved"></i><span>Админ-панель</span></a>
         <div class="notif-bell" id="notif-bell">
           <button type="button" class="notif-bell-btn" title="Уведомления"><i class="far fa-bell"></i><span class="notif-bell-count" hidden>0</span></button>
           <div class="notif-bell-dropdown" hidden>
@@ -287,6 +287,8 @@
     renderUser: function (user) {
       var auth = window.authManager;
       var isLoggedIn = !!(auth && user && auth.isAuthenticated());
+      var hasAdminAccess = !!(isLoggedIn && (user.is_root || user.admin_role_id || Number(user.admin_level) > 0));
+      if (this.adminToggle) this.adminToggle.hidden = !hasAdminAccess;
       if (this.userMenu) this.userMenu.hidden = !isLoggedIn;
       if (this.guestActions) this.guestActions.hidden = isLoggedIn;
       if (this.userDropdown) this.userDropdown.classList.remove('show');
