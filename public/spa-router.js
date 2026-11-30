@@ -6274,41 +6274,30 @@ class SPARouter {
     if (!Array.isArray(data.data)) throw new Error('Сервер вернул некорректный список статей');
 
     const articles = data.data.filter((article) => article && typeof article.slug === 'string');
+    const suggestions = document.getElementById('publicArticleOptions');
+    if (suggestions) {
+      suggestions.replaceChildren();
+      articles.forEach((article) => {
+        const option = document.createElement('option');
+        option.value = article.slug;
+        option.label = article.title || article.slug;
+        suggestions.appendChild(option);
+      });
+    }
+
     [
       { key: 'rules', id: 'publicRulesArticle' },
       { key: 'help', id: 'publicHelpArticle' }
     ].forEach(({ key, id }) => {
-      const select = document.getElementById(id);
-      if (!select) return;
-      select.replaceChildren();
-
-      const emptyOption = document.createElement('option');
-      emptyOption.value = '';
-      emptyOption.textContent = 'Не выбрана';
-      select.appendChild(emptyOption);
-
-      articles.forEach((article) => {
-        const option = document.createElement('option');
-        option.value = article.slug;
-        option.textContent = `${article.title || article.slug} (${article.slug})`;
-        select.appendChild(option);
-      });
-
-      const selectedSlug = typeof links[key] === 'string' ? links[key] : '';
-      if (selectedSlug && !articles.some((article) => article.slug === selectedSlug)) {
-        const missingOption = document.createElement('option');
-        missingOption.value = selectedSlug;
-        missingOption.textContent = `Текущая статья «${selectedSlug}» недоступна`;
-        select.appendChild(missingOption);
-      }
-      select.value = selectedSlug;
+      const input = document.getElementById(id);
+      if (input) input.value = typeof links[key] === 'string' ? links[key] : '';
     });
   }
 
   async savePublicArticleLinks() {
     const publicArticleLinks = {
-      rules: document.getElementById('publicRulesArticle')?.value || '',
-      help: document.getElementById('publicHelpArticle')?.value || ''
+      rules: document.getElementById('publicRulesArticle')?.value.trim() || '',
+      help: document.getElementById('publicHelpArticle')?.value.trim() || ''
     };
     try {
       const response = await fetch('/api/system-settings', {

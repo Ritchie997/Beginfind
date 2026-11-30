@@ -92,21 +92,18 @@
     <fieldset class="fieldset-group">
         <legend>Статьи для разделов «Правила» и «Помощь»</legend>
         <div class="setting-description">
-            Выберите открытые статьи Antropedia, на которые будут вести ссылки «Правила» и «Помощь» в публичной части AllTell.
+            Введите ID статьи (slug из адреса Antropedia). Подсказки содержат открытые статьи; закрытые и несуществующие статьи сохранить нельзя.
         </div>
 
         <div class="form-group">
-            <label class="form-label" for="publicRulesArticle">Статья для «Правила»</label>
-            <select id="publicRulesArticle" class="form-select">
-                <option value="">Не выбрана</option>
-            </select>
+            <label class="form-label" for="publicRulesArticle">ID статьи для «Правила»</label>
+            <input id="publicRulesArticle" class="form-input" list="publicArticleOptions" placeholder="Например, pravila">
         </div>
         <div class="form-group">
-            <label class="form-label" for="publicHelpArticle">Статья для «Помощь»</label>
-            <select id="publicHelpArticle" class="form-select">
-                <option value="">Не выбрана</option>
-            </select>
+            <label class="form-label" for="publicHelpArticle">ID статьи для «Помощь»</label>
+            <input id="publicHelpArticle" class="form-input" list="publicArticleOptions" placeholder="Например, pomoshch">
         </div>
+        <datalist id="publicArticleOptions"></datalist>
 
         <div class="button-group">
             <button type="button" class="btn btn-primary btn-sm" id="save-public-article-links-btn">Сохранить ссылки</button>
