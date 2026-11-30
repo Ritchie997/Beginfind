@@ -671,29 +671,6 @@
         ${state.error ? `<div class="alltell-state alltell-error" role="alert"><i class="fas fa-triangle-exclamation"></i> ${escapeHtml(state.error)}</div>` : ''}
         ${state.mineError ? `<div class="alltell-state alltell-error" role="alert"><i class="fas fa-triangle-exclamation"></i> ${escapeHtml(state.mineError)}</div>` : ''}
 
-        ${mine && mine.length && filter === 'all' && !query && hubFilter === 'all' ? `
-          <section class="alltell-live-section alltell-mine-section" aria-labelledby="alltell-mine-heading">
-            <div class="alltell-live-section-heading">
-              <div class="alltell-heading-title">
-                <h2 id="alltell-mine-heading"><i class="fas fa-bookmark" aria-hidden="true"></i> Моё AllTell</h2>
-                <span>Сообщества, в которых вы состоите</span>
-              </div>
-              <span class="alltell-section-count">${mine.length}</span>
-            </div>
-            <div class="alltell-live-grid">${mine.map(function (item) {
-              var catalogItem = allFranchises.find(function (franchise) { return Number(franchise.id) === Number(item.id); });
-              var isOwner = currentUserId && (Number(item.owner_id) === Number(currentUserId) || (catalogItem && Number(catalogItem.owner_id) === Number(currentUserId)));
-              var itemIdNum = Number(item.id);
-              var cardKey = 'mine:' + itemIdNum;
-              var isExpanded = state.expandedCardKey === cardKey;
-              var previewHubs = state.hubPreviewCache.get(itemIdNum);
-              return franchiseCard(Object.assign({
-                active_hubs: 0, paused_hubs: 0, finished_hubs: 0, member_count: 0
-              }, catalogItem || item, item), true, isOwner, isRoot, isExpanded, previewHubs, cardKey);
-            }).join('')}</div>
-          </section>
-        ` : ''}
-
         <section class="alltell-live-section" aria-labelledby="alltell-catalog-heading">
           <div class="alltell-live-section-heading">
             <div class="alltell-heading-title">
