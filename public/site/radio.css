@@ -3534,7 +3534,7 @@ body[data-page="radio"] .radio-nav-tabs {
   gap: 6px;
   width: fit-content;
   max-width: 100%;
-  margin: 0 0 24px;
+  margin: 0 auto 24px;
   padding: 4px;
   border: 1px solid var(--background-accent, rgba(255, 255, 255, 0.08));
   border-radius: 12px;
