@@ -1968,6 +1968,17 @@ body.gallery-viewer-open .antropedia-sticker-picker {
 @media (max-width: 640px) {
   .ge-modes { grid-template-columns: 1fr; }
   .ge-pages { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+  .gallery-editor-box .modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--background-secondary);
+  }
+  .gallery-editor-box .modal-close {
+    width: 44px;
+    height: 44px;
+    touch-action: manipulation;
+  }
 }
 
 /* === Выбор арта для статьи === */

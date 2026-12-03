@@ -2163,7 +2163,7 @@
         <div class="modal-box gallery-editor-box">
           <div class="modal-header">
             <h3 data-ge="heading">Новая работа</h3>
-            <button type="button" class="modal-close" data-ge="close">&times;</button>
+            <button type="button" class="modal-close" data-ge="close" aria-label="Закрыть окно">&times;</button>
           </div>
           <div class="modal-body gallery-editor-body">
             <div class="form-group">
