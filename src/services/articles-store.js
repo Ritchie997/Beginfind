@@ -135,6 +135,7 @@ function parseArticleFile(filePath, slug) {
     excerpt: fm.excerpt || '',
     created_at: fm.date || null,
     updated_at: fm.updated || fm.date || null,
+    _desktop_publication_id: typeof fm._desktop_publication_id === 'string' ? fm._desktop_publication_id : null,
     legacyId: fm.legacyId ?? null
   };
 }
@@ -162,6 +163,9 @@ function writeArticleFile(slug, article) {
     // (явный, а не подразумеваемый признак "слои не используются").
     layers: articleLayers.normalizeLayers(article.layers)
   };
+  if (typeof article._desktop_publication_id === 'string') {
+    fileContents._desktop_publication_id = article._desktop_publication_id;
+  }
   if (article.legacyId != null) {
     fileContents.legacyId = article.legacyId;
   }
@@ -195,6 +199,11 @@ function listArticles() {
   cache = articles;
   articlesFts.syncAllArticles(articles).catch(() => {});
   return cache;
+}
+
+function findByDesktopPublicationId(publicationId) {
+  if (typeof publicationId !== 'string') return null;
+  return listArticles().find((article) => article._desktop_publication_id === publicationId) || null;
 }
 
 /**
@@ -262,6 +271,7 @@ function createArticle(fields) {
     server: fields.server ?? null,
     hub_id: fields.hub_id ?? null,
     excerpt: fields.excerpt || '',
+    _desktop_publication_id: fields._desktop_publication_id || null,
     created_at: now,
     updated_at: now
   };
@@ -333,6 +343,7 @@ function updateArticle(slug, fields) {
     server: fields.server ?? existing.server,
     hub_id: fields.hub_id !== undefined ? fields.hub_id : existing.hub_id,
     excerpt: fields.excerpt ?? existing.excerpt,
+    _desktop_publication_id: existing._desktop_publication_id,
     created_at: existing.created_at,
     updated_at: new Date().toISOString()
   };
@@ -957,6 +968,7 @@ module.exports = {
   CONTENT_DIR,
   TRASH_DIR,
   listArticles,
+  findByDesktopPublicationId,
   listTrashedArticles,
   getArticle,
   createArticle,

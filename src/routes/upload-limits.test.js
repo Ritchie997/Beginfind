@@ -62,6 +62,7 @@ test('upload limits and public system settings reflect dynamic maxFileSize confi
     assert.equal(resPublic.status, 200);
     assert.equal(resPublic.body.maxFileSize, 5);
     assert.equal(resPublic.body.maxFileSizeBytes, 5 * 1024 * 1024);
+    assert.equal(resPublic.body.desktopPublicationIdempotency, true);
 
     // 2. Меняем в админ-панели лимит на 20 МБ
     writeSettings({ maxFileSize: 20 });
@@ -76,6 +77,7 @@ test('upload limits and public system settings reflect dynamic maxFileSize confi
     assert.equal(resPublic.status, 200);
     assert.equal(resPublic.body.maxFileSize, 20);
     assert.equal(resPublic.body.maxFileSizeBytes, 20 * 1024 * 1024);
+    assert.equal(resPublic.body.desktopPublicationIdempotency, true);
   } finally {
     writeSettings(initialSettings);
   }

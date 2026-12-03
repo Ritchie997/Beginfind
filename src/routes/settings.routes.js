@@ -139,6 +139,7 @@ router.get('/system-settings/public', (req, res) => {
       maxFileSizeBytes: settings.maxFileSize * 1024 * 1024,
       allowRegistration: settings.allowRegistration,
       autoApproveRegistration: !!settings.autoApproveRegistration,
+      desktopPublicationIdempotency: true,
       publicArticleLinks: {
         rules: publicSlugs.has(configuredLinks.rules) ? configuredLinks.rules : '',
         help: publicSlugs.has(configuredLinks.help) ? configuredLinks.help : ''

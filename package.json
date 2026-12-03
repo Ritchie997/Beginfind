@@ -1,6 +1,6 @@
 {
   "name": "alltell-server",
-  "version": "1.0.0",
+  "version": "0.1.5",
   "description": "Server for AllTell application",
   "main": "src/server.js",
   "scripts": {

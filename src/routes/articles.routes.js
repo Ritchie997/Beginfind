@@ -455,7 +455,7 @@ async function formatArticleResponse(article, req, usersMap, legacyNameToId, ran
 
   // layers: не пробрасываем сырое article.layers дальше — там могут лежать
   // слои выше того, что резолвился читателю (см. viewLayer/layerOptions).
-  const { layers: _rawLayers, ...articleSafe } = article;
+  const { layers: _rawLayers, _desktop_publication_id: _desktopPublicationId, ...articleSafe } = article;
 
   return {
     ...articleSafe,
@@ -767,6 +767,31 @@ async function ensureContentAudioConvertedToMp3(content) {
 router.post('/articles', auth.authenticateToken, auth.checkApproved, auth.checkNotMuted, async (req, res) => {
   try {
     const { title, content, views, locked, role, roles, tags, image, attachments, server, hub_id, layers } = req.body;
+    const desktopPublicationId = req.body.desktop_publication_id;
+    if (desktopPublicationId !== undefined && desktopPublicationId !== null
+      && (typeof desktopPublicationId !== 'string'
+        || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(desktopPublicationId))) {
+      return res.status(400).json({ error: 'Некорректный идентификатор публикации Desktop' });
+    }
+
+    const returnExistingPublication = () => {
+      if (!desktopPublicationId) return false;
+      const existing = store.findByDesktopPublicationId(desktopPublicationId);
+      if (!existing) return false;
+      if (Number(existing.author_id) !== Number(req.user.id)) {
+        res.status(409).json({ error: 'Этот идентификатор публикации уже используется другим аккаунтом.' });
+        return true;
+      }
+      res.json({
+        id: existing.slug,
+        slug: existing.slug,
+        updated_at: existing.updated_at,
+        existing: true
+      });
+      return true;
+    };
+
+    if (returnExistingPublication()) return;
     if (!title || !String(title).trim()) {
       return res.status(400).json({ error: 'Заголовок статьи обязателен' });
     }
@@ -799,10 +824,12 @@ router.post('/articles', auth.authenticateToken, auth.checkApproved, auth.checkN
     }
 
     const finalContent = await ensureContentAudioConvertedToMp3(content);
+    if (returnExistingPublication()) return;
 
     const article = store.createArticle({
       title, content: finalContent, views, locked, role, roles, tags, image, attachments,
       layers: createLayers,
+      _desktop_publication_id: desktopPublicationId || null,
       // Автор — всегда реальный создатель (из токена), а не то, что прислал
       // клиент — поле "Автор" в форме вырезано именно поэтому.
       author_id: req.user.id,
@@ -811,7 +838,7 @@ router.post('/articles', auth.authenticateToken, auth.checkApproved, auth.checkN
       hub_id: hub_id || null
     });
     await assignColorsForArticle(article);
-    res.json({ id: article.slug, slug: article.slug });
+    res.json({ id: article.slug, slug: article.slug, updated_at: article.updated_at, existing: false });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -849,7 +876,12 @@ router.put('/articles/:id', auth.authenticateToken, auth.checkApproved, auth.che
     // Если редактируется чужая статья и включена опция "добавить себя как соавтора" —
     // не перезаписываем статью сразу, а создаём заявку на подтверждение автору статьи
     if (isForeignArticle && req.body.add_as_coauthor !== false) {
-      const { author_id: _ignoredAuthorId, ...foreignBodyFields } = req.body;
+      const {
+        author_id: _ignoredAuthorId,
+        desktop_publication_id: _ignoredDesktopPublicationId,
+        _desktop_publication_id: _ignoredPrivateDesktopPublicationId,
+        ...foreignBodyFields
+      } = req.body;
       const srvChanged = Object.prototype.hasOwnProperty.call(foreignBodyFields, 'server') &&
         String(foreignBodyFields.server || '') !== String(existing.server || '');
       const nxtHubId = Object.prototype.hasOwnProperty.call(foreignBodyFields, 'hub_id')
@@ -924,7 +956,12 @@ router.put('/articles/:id', auth.authenticateToken, auth.checkApproved, auth.che
       }
     }
 
-    const { author_id: _ignoredAuthorId, ...bodyFields } = req.body;
+    const {
+      author_id: _ignoredAuthorId,
+      desktop_publication_id: _ignoredDesktopPublicationId,
+      _desktop_publication_id: _ignoredPrivateDesktopPublicationId,
+      ...bodyFields
+    } = req.body;
     const serverChanged = Object.prototype.hasOwnProperty.call(bodyFields, 'server') &&
       String(bodyFields.server || '') !== String(existing.server || '');
     const nextHubId = Object.prototype.hasOwnProperty.call(bodyFields, 'hub_id')
@@ -970,7 +1007,7 @@ router.put('/articles/:id', auth.authenticateToken, auth.checkApproved, auth.che
       ...(claimedAuthorId !== undefined ? { author_id: claimedAuthorId } : {})
     });
     await assignColorsForArticle(updated);
-    res.json({ updated: 1, slug: updated.slug });
+    res.json({ updated: 1, slug: updated.slug, updated_at: updated.updated_at });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
