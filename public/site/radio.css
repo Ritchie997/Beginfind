@@ -41,6 +41,7 @@
 /* Табы переключения разделов */
 .radio-nav-tabs {
   display: flex;
+  justify-content: center;
   gap: 12px;
   border-bottom: 1px solid var(--radio-border);
   margin-bottom: 28px;
